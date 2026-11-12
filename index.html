@@ -171,6 +171,21 @@ nav.views .short { display: none; }
 .log li { animation: rise .35s ease-out; }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 .note { color: var(--muted); font-size: 14.5px; }
+.rule { margin: 0; padding-left: 20px; display: grid; gap: 8px; max-width: 70ch; }
+.pl { display: grid; gap: 10px; background: var(--field); border-radius: 12px; padding: 14px 18px 12px; }
+.pl-labels { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 14px; }
+.pl-tracks { position: relative; display: grid; gap: 7px; }
+.pl-track { position: relative; height: 14px; border-radius: 7px; background: color-mix(in srgb, var(--line) 70%, transparent); }
+.pl-track i { position: absolute; top: 0; bottom: 0; border-radius: 7px; transition: width .4s ease, left .4s ease; }
+.pl-track.buy i { left: 0; background: var(--bid); }
+.pl-track.sell i { right: 0; background: var(--ask); }
+.pl-zone { position: absolute; top: -5px; bottom: 19px; border-radius: 5px; z-index: 1; pointer-events: none; transition: left .4s ease, width .4s ease; }
+.pl.is-gap .pl-zone { border: 1.5px dashed var(--muted); background: repeating-linear-gradient(45deg, transparent 0 5px, color-mix(in srgb, var(--muted) 18%, transparent) 5px 7px); }
+.pl.is-meet .pl-zone { border: 2px solid var(--hl); background: color-mix(in srgb, var(--hl) 28%, transparent); }
+.pl-axis { position: relative; height: 16px; font: 11px var(--font-mono); color: var(--muted); }
+.pl-axis span { position: absolute; transform: translateX(-50%); }
+.pl-cap { margin: 0; font-size: 14.5px; }
+.pl.is-meet .pl-cap b { color: var(--hl); }
 .why { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .why .mini { background: var(--field); border-radius: 12px; padding: 12px 12px 6px; }
 .why .mini h4 { margin: 0 0 2px; font-size: 14px; }
@@ -347,6 +362,7 @@ footer { color: var(--muted); font-size: 13px; max-width: 92ch; }
   .bk-row { grid-template-columns: auto 1fr auto; padding: 6px 8px; }
   .bk-row .qt { display: none; }
   .pick { min-width: 0; flex: 1 1 120px; }
+  .pl-axis span:nth-child(even) { display: none; }
   .go-stats { grid-template-columns: 1fr 1fr; }
   .ob-fields .btn.buy, .ob-fields .btn.sell { flex: 1 1 100%; }
   .pbtns .btn { flex: 1 1 140px; }
@@ -355,6 +371,7 @@ footer { color: var(--muted); font-size: 13px; max-width: 92ch; }
   .node, .node .inner, .bar i, .switch .track, .switch .track::after, .bk-row { transition: none !important; }
   .node.enter .inner, .log li, .pick.wrong, .pop-score, .lvl-toast { animation: none !important; }
 }
+
 </style>
 </head>
 <body>
@@ -362,7 +379,7 @@ footer { color: var(--muted); font-size: 13px; max-width: 92ch; }
   <header class="top">
     <div class="brand">
       <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><line x1="18" y1="9" x2="9" y2="26" stroke="var(--line)" stroke-width="2.5"/><line x1="18" y1="9" x2="27" y2="26" stroke="var(--line)" stroke-width="2.5"/><circle cx="18" cy="9" r="6.5" fill="var(--bid)"/><circle cx="9" cy="27" r="5.5" fill="var(--surface)" stroke="var(--bid)" stroke-width="2"/><circle cx="27" cy="27" r="5.5" fill="var(--surface)" stroke="var(--ask)" stroke-width="2"/></svg>
-      <div><h1>Heap Exchange</h1><p class="tagline">How a market matches buyers and sellers, and the heaps that make it fast</p></div>
+      <div><h1>Heap Exchange</h1><p class="tagline">CSCI-UA.0102-060 Professor Cosson Project - Aishwarya Borra, Ben Wu, Brian Zhou</p></div>
     </div>
     <nav class="views" aria-label="Sections">
       <a href="#learn" data-view="learn"><span class="n">1</span><span class="long">How markets work</span><span class="short">Learn</span></a>
@@ -445,19 +462,19 @@ footer { color: var(--muted); font-size: 13px; max-width: 92ch; }
       <section class="card heap bids" aria-label="Buyers' heap">
         <div class="heap-head"><h2>Buyers · bids</h2><span class="note2">max-heap: highest price on top</span><span class="count" id="bidsCount"></span></div>
         <svg class="tree" id="bidsTree" viewBox="0 0 480 240" role="img" aria-label="Bids heap drawn as a tree">
-          <text class="root-label" x="240" y="13">BEST BID</text><g class="edges"></g><g class="nodes"></g>
+          <text class="root-label" x="240" y="13">HIGHEST BID</text><g class="edges"></g><g class="nodes"></g>
         </svg>
         <div class="more-note" id="bidsMore"></div>
-        <div class="arr-label"><span>The same heap as an array</span><code>children of i → 2i+1, 2i+2</code></div>
+        <div class="arr-label"><span>The same heap, stored as an array</span><code>children of i → 2i+1, 2i+2</code></div>
         <div class="array" id="bidsArray"></div>
       </section>
       <section class="card heap asks" aria-label="Sellers' heap">
         <div class="heap-head"><h2>Sellers · asks</h2><span class="note2">min-heap: lowest price on top</span><span class="count" id="asksCount"></span></div>
         <svg class="tree" id="asksTree" viewBox="0 0 480 240" role="img" aria-label="Asks heap drawn as a tree">
-          <text class="root-label" x="240" y="13">BEST ASK</text><g class="edges"></g><g class="nodes"></g>
+          <text class="root-label" x="240" y="13">LOWEST ASK</text><g class="edges"></g><g class="nodes"></g>
         </svg>
         <div class="more-note" id="asksMore"></div>
-        <div class="arr-label"><span>The same heap as an array</span><code>parent of i → (i−1)/2</code></div>
+        <div class="arr-label"><span>The same heap, stored as an array</span><code>parent of i → (i−1)/2</code></div>
         <div class="array" id="asksArray"></div>
       </section>
     </div>
@@ -474,24 +491,24 @@ footer { color: var(--muted); font-size: 13px; max-width: 92ch; }
           <div class="two code-two">
             <pre class="code" id="code"></pre>
             <div class="aside">
-              <p>The highlighted line is the one running in the current step.</p>
-              <p><code>better(a, b)</code> decides who belongs closer to the top. For bids the higher price wins; for asks the lower price wins. At the same price, whoever arrived first wins.</p>
-              <p>A trade happens at the price of the order that was already waiting.</p>
+              <p>The highlighted line is the code that&rsquo;s running in the current step.</p>
+              <p><code>better(a, b)</code> decides who belongs closer to the top. For bids, the higher price wins. For asks, the lower price wins. If it&rsquo;s a tie, whoever showed up first wins.</p>
+              <p>Trades happen at the price of whoever was already waiting in the book.</p>
             </div>
           </div>
         </div>
         <div role="tabpanel" id="panelRace" aria-labelledby="tabRace" hidden>
           <div class="two">
             <div>
-              <p class="small-p">Imagine a second exchange that keeps the same orders in a plain, unsorted list. To find the best price it has to look at every order. The heap just reads index 0, and adding an order costs only a few comparisons.</p>
-              <div class="bar-row"><span>Heap exchange</span><span class="num" id="wHeap">0</span></div>
+              <p class="small-p">Imagine a second market that just keeps everyone&rsquo;s orders in a regular, unsorted list. To find the best price, it has to check every single order. The heap just looks at index 0, and adding an order only takes a few comparisons.</p>
+              <div class="bar-row"><span>Heap market</span><span class="num" id="wHeap">0</span></div>
               <div class="bar"><i id="barHeap"></i></div>
-              <div class="bar-row"><span>Unsorted-list exchange</span><span class="num" id="wList">0</span></div>
+              <div class="bar-row"><span>Unsorted-list market</span><span class="num" id="wList">0</span></div>
               <div class="bar list"><i id="barList"></i></div>
               <p class="ratio" id="ratio"></p>
             </div>
             <div>
-              <p class="small-p">The gap grows with the size of the book. Add a big batch of orders, then place a few more and watch the counters.</p>
+              <p class="small-p">The bigger the book gets, the bigger the gap. Add a big batch of orders, then place a few more and watch the counters.</p>
               <button class="btn secondary" id="floodBtn">Add 400 orders to the book</button>
               <p class="small-p" id="bookSize" style="margin-top:12px"></p>
             </div>
@@ -512,16 +529,16 @@ footer { color: var(--muted); font-size: 13px; max-width: 92ch; }
   <section class="view" id="view-play" aria-label="Play" hidden>
     <div class="card game-start" id="gameStart">
       <h2>Run the exchange</h2>
-      <p class="lead">The exchange&rsquo;s computer just crashed. Orders are still pouring in, and you have to keep both heaps in order by hand.</p>
+      <p class="lead">The exchange&rsquo;s matching system is down, so you have to keep the order book sorted by hand. You will handle 12 orders.</p>
       <ol class="rules">
-        <li><span><b>New orders land at the bottom of a heap.</b> Swap them up until they&rsquo;re in the right place.</span></li>
-        <li><span><b>Check the two roots.</b> Decide whether the best bid and best ask make a trade.</span></li>
-        <li><span><b>Repair after a trade.</b> The last order jumps to the root; swap it down with the better child until the heap is fixed.</span></li>
+        <li><span><b>New orders are added to the bottom of a heap.</b> Swap them up until they are in the right place.</span></li>
+        <li><span><b>Check the two roots.</b> If the highest bid is at least the lowest ask, they trade.</span></li>
+        <li><span><b>After a trade, the last order moves to the root.</b> Swap it down with the better child until the heap is fixed.</span></li>
       </ol>
-      <p>Every right call scores points, and a streak multiplies them. Three mistakes and the market closes. Each level gives you less time per move.</p>
+      <p>Correct answers earn points, and a streak multiplies them. You have 3 lives. After the first 6 orders, you place each new order in one move instead of one swap at a time.</p>
       <div class="start-row">
-        <button class="btn primary big" id="startGame">Open the market</button>
-        <label class="switch" for="relaxed"><input type="checkbox" id="relaxed"><span class="track"></span>Relaxed mode (no timer)</label>
+        <button class="btn primary big" id="startGame">Start</button>
+        <label class="switch" for="relaxed"><input type="checkbox" id="relaxed"><span class="track"></span>No timer</label>
       </div>
       <p class="best" id="bestScore"></p>
     </div>
@@ -530,49 +547,47 @@ footer { color: var(--muted); font-size: 13px; max-width: 92ch; }
       <div class="card hud">
         <div class="stat"><span class="k">Score</span><span class="v" id="gScore">0</span></div>
         <div class="stat"><span class="k">Streak</span><span class="v mult" id="gStreak">0 · ×1</span></div>
-        <div class="stat"><span class="k">Level</span><span class="v" id="gLevel">1</span></div>
-        <div class="stat"><span class="k">Orders</span><span class="v" id="gOrders">0</span></div>
+        <div class="stat"><span class="k">Order</span><span class="v" id="gOrder">1 of 12</span></div>
         <span class="spacer"></span>
         <span id="gToast"></span>
         <div class="hearts" id="gHearts" aria-label="Lives"></div>
       </div>
       <div class="card ticket"><span class="tk-l">Now handling</span><span class="tk-v" id="gTicket">–</span></div>
       <div class="heaps game-heaps">
-        <section class="card heap bids" id="gBidsCard" aria-label="Buyers' heap">
+        <section class="card heap bids" id="gBidsCard" aria-label="Bids heap">
           <div class="heap-head"><h2>Buyers · bids</h2><span class="note2">max-heap: highest on top</span></div>
           <svg class="tree" id="gBidsTree" viewBox="0 0 480 240" role="img" aria-label="Bids heap">
-            <text class="root-label" x="240" y="13">BEST BID</text><g class="edges"></g><g class="nodes"></g>
+            <text class="root-label" x="240" y="13">HIGHEST BID</text><g class="edges"></g><g class="nodes"></g>
           </svg>
         </section>
-        <section class="card heap asks" id="gAsksCard" aria-label="Sellers' heap">
+        <section class="card heap asks" id="gAsksCard" aria-label="Asks heap">
           <div class="heap-head"><h2>Sellers · asks</h2><span class="note2">min-heap: lowest on top</span></div>
           <svg class="tree" id="gAsksTree" viewBox="0 0 480 240" role="img" aria-label="Asks heap">
-            <text class="root-label" x="240" y="13">BEST ASK</text><g class="edges"></g><g class="nodes"></g>
+            <text class="root-label" x="240" y="13">LOWEST ASK</text><g class="edges"></g><g class="nodes"></g>
           </svg>
         </section>
       </div>
-      <div class="card prompt" id="prompt" style="position:sticky">
+      <div class="card prompt" id="prompt">
         <div class="timer" id="timer"><i id="timerBar"></i></div>
-        <p class="pq" id="pq"></p>
+        <div class="pq" id="pq"></div>
         <div class="pbtns" id="pbtns"></div>
         <div class="pfb" id="pfb" hidden></div>
       </div>
     </div>
 
     <div class="card game-over" id="gameOver" hidden>
-      <h2>The market is closed</h2>
+      <h2>Market closed</h2>
       <p id="goLine"></p>
       <div class="go-stats">
         <div class="stat"><span class="k">Score</span><span class="v" id="goScore"></span></div>
         <div class="stat"><span class="k">Orders handled</span><span class="v" id="goOrders"></span></div>
-        <div class="stat"><span class="k">Right calls</span><span class="v" id="goAcc"></span></div>
+        <div class="stat"><span class="k">Correct answers</span><span class="v" id="goAcc"></span></div>
         <div class="stat"><span class="k">Best streak</span><span class="v" id="goStreak"></span></div>
       </div>
+      <p class="best" id="goBest"></p>
       <div class="start-row"><button class="btn primary big" id="againBtn">Play again</button><a class="linkbtn" href="#watch">Back to Watch the heaps</a></div>
     </div>
   </section>
-
-  <footer>Prototype for CSCI-UA 102 Data Structures. Real exchanges usually keep each price level in a balanced tree with a first-come queue at each price; this model uses two binary heaps with arrival time as the tiebreaker.</footer>
 </div>
 
 <script>
@@ -602,7 +617,6 @@ class HeapView {
     this.edges = svg.querySelector('.edges');
     this.nodesG = svg.querySelector('.nodes');
     this.map = new Map();
-    this.showQty = opts.showQty !== false;
     this.arr = opts.arr || null;
     this.more = opts.more || null;
     this.count = opts.count || null;
@@ -624,15 +638,18 @@ class HeapView {
       let g = this.map.get(o.id), fresh = false;
       if (!g) {
         g = document.createElementNS(NS, 'g');
-        g.innerHTML = `<g class="inner"><circle r="22"></circle><text class="px" y="${this.showQty ? 2 : 5}"></text>${this.showQty ? '<text class="qy" y="14"></text>' : ''}</g>`;
+        g.innerHTML = '<g class="inner"><circle r="22"></circle><text class="px"></text><text class="qy" y="14"></text></g>';
         g.style.transform = `translate(${x}px, ${y}px)`;
         this.nodesG.appendChild(g);
         this.map.set(o.id, g);
         fresh = true;
       }
       g.style.transform = `translate(${x}px, ${y}px)`;
-      g.querySelector('.px').textContent = '$' + o.price;
-      if (this.showQty) g.querySelector('.qy').textContent = '×' + o.qty;
+      const showQty = o.qty > 1;
+      const px = g.querySelector('.px');
+      px.textContent = '$' + o.price;
+      px.setAttribute('y', showQty ? 2 : 5);
+      g.querySelector('.qy').textContent = showQty ? '×' + o.qty : '';
       g.setAttribute('class', 'node' + (i === 0 ? ' root' : '') + (hl[i] ? ' ' + hl[i] : '') + (fresh && !reduceMotion ? ' enter' : ''));
     }
     for (const [id, g] of this.map) {
@@ -642,7 +659,7 @@ class HeapView {
         setTimeout(() => g.remove(), 450);
       }
     }
-    if (this.more) this.more.textContent = items.length > 15 ? `+${items.length - 15} more order${items.length - 15 === 1 ? '' : 's'} further down (scroll the array)` : '';
+    if (this.more) this.more.textContent = items.length > 15 ? `+${items.length - 15} more order${items.length - 15 === 1 ? '' : 's'} below (scroll the array)` : '';
     if (this.count) this.count.textContent = `${items.length} order${items.length === 1 ? '' : 's'}`;
     if (this.arr) {
       const a = this.arr;
@@ -665,7 +682,7 @@ const CRATE = '<svg width="64" height="54" viewBox="0 0 64 54" aria-hidden="true
 const person = (name, side) => `<span class="person ${side}"><span class="av">${name[0]}</span>${name}</span>`;
 const pick = (name, price, side) => `<button class="pick ${side}" data-name="${name}"><span class="av">${name[0]}</span><span class="nm">${name}</span><span class="pr">$${price}</span></button>`;
 
-function bookHTML(bids, asks, extra = {}) {
+function bookHTML(bids, asks) {
   const sb = [...bids].sort((a, b) => b.p - a.p || a.t - b.t);
   const sa = [...asks].sort((a, b) => a.p - b.p || a.t - b.t);
   const row = (o, best) => `<div class="bk-row${best ? ' best' : ''}${o.cls ? ' ' + o.cls : ''}"><span class="av ${o.side}">${o.name[0]}</span><span class="nm">${o.name}</span><span class="qt">${crates(o.q)}</span><span class="pr">$${o.p}</span></div>`;
@@ -675,8 +692,28 @@ function bookHTML(bids, asks, extra = {}) {
   };
   const bb = sb.find(o => !(o.cls || '').includes('gone')), ba = sa.find(o => !(o.cls || '').includes('gone'));
   const spread = bb && ba ? ba.p - bb.p : null;
-  const mid = `<div class="bk-mid"><span class="sp-l">spread</span><span class="sp-v${spread !== null && spread <= 0 ? ' cross' : ''}">${spread === null ? '–' : spread <= 0 ? 'trade!' : '$' + spread}</span></div>`;
-  return `<div class="book">${col(sb, 'bids', extra.bidTitle || 'Buyers · bids')}${mid}${col(sa, 'asks', extra.askTitle || 'Sellers · asks')}</div>`;
+  const mid = `<div class="bk-mid"><span class="sp-l">spread</span><span class="sp-v${spread !== null && spread <= 0 ? ' cross' : ''}">${spread === null ? '–' : spread <= 0 ? 'trade' : '$' + spread}</span></div>`;
+  return `<div class="book">${col(sb, 'bids', 'Buyers · bids')}${mid}${col(sa, 'asks', 'Sellers · asks')}</div>`;
+}
+function priceLine(bid, ask, who = '') {
+  const lo = Math.min(bid, ask, 18) - 2, hi = Math.max(bid, ask, 23) + 2;
+  const pct = v => ((v - lo) / (hi - lo) * 100).toFixed(2);
+  const meet = bid >= ask;
+  const a = Math.min(bid, ask), b = Math.max(bid, ask);
+  const zl = meet && a === b ? +pct(a) - 1.2 : +pct(a), zw = meet && a === b ? 2.4 : +pct(b) - +pct(a);
+  let ticks = '';
+  for (let v = lo; v <= hi; v++) if ((hi - lo) <= 12 || v % 2 === 0) ticks += `<span style="left:${pct(v)}%">$${v}</span>`;
+  const buyer = who ? `${who} will pay up to` : 'Buyers will pay up to';
+  return `<div class="pl ${meet ? 'is-meet' : 'is-gap'}" role="img" aria-label="${buyer} $${bid}; sellers want at least $${ask}; ${meet ? 'the prices meet, so a trade happens' : 'there is a gap, so no trade'}">
+    <div class="pl-labels"><span class="bidc">${buyer} <b>$${bid}</b></span><span class="askc">Sellers want at least <b>$${ask}</b></span></div>
+    <div class="pl-tracks">
+      <div class="pl-zone" style="left:${zl}%;width:${zw}%"></div>
+      <div class="pl-track buy"><i style="width:${pct(bid)}%"></i></div>
+      <div class="pl-track sell"><i style="left:${pct(ask)}%"></i></div>
+      <div class="pl-axis">${ticks}</div>
+    </div>
+    <p class="pl-cap">${meet ? `The prices meet ${a === b ? `at $${a}` : `between $${a} and $${b}`}, so a <b>trade happens</b>.` : `There is a gap between $${bid} and $${ask}, so there is <b>no trade</b>.`}</p>
+  </div>`;
 }
 const BASE_BIDS = () => [{ name: 'Ben', p: 20, q: 1, t: 1 }, { name: 'Cai', p: 19, q: 1, t: 2 }, { name: 'Ana', p: 18, q: 1, t: 3 }];
 const BASE_ASKS = () => [{ name: 'Eli', p: 21, q: 1, t: 4 }, { name: 'Fay', p: 22, q: 1, t: 5 }, { name: 'Dee', p: 23, q: 1, t: 6 }];
@@ -684,96 +721,103 @@ const BASE_ASKS = () => [{ name: 'Eli', p: 21, q: 1, t: 4 }, { name: 'Fay', p: 2
 function quizMount(el, correctName, okText, noText) {
   const fb = el.querySelector('.feedback');
   el.querySelectorAll('.pick').forEach(b => b.addEventListener('click', () => {
-    const right = b.dataset.name === correctName;
-    if (right) {
+    if (b.dataset.name === correctName) {
       el.querySelectorAll('.pick').forEach(x => { x.classList.toggle('right', x === b); x.classList.toggle('faded', x !== b); });
       fb.className = 'feedback ok'; fb.innerHTML = okText;
     } else {
       b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong');
-      fb.className = 'feedback no'; fb.innerHTML = noText(b.dataset.name);
+      fb.className = 'feedback no'; fb.innerHTML = noText(b.dataset.name, b.querySelector('.pr').textContent);
     }
   }));
 }
 
 const TUT = [
   () => ({
-    title: 'Welcome to the apple market',
-    html: `<p class="lead">Picture a busy market where people trade crates of apples. Some people want to buy, others want to sell, and everyone names their own price.</p>
+    title: 'Let’s trade apples!',
+    html: `<p class="lead">Let&rsquo;s use an apple market as an example. There are apple buyers and sellers in this market, and everyone has the price they want to trade at.</p>
       <div class="scene">
         <div class="crowd buy"><span class="crowd-label">Buyers</span><div class="avs">${person('Ana', 'buy')}${person('Ben', 'buy')}${person('Cai', 'buy')}</div></div>
         <div class="crate">${CRATE}<span>one crate<br>of apples</span></div>
         <div class="crowd sell"><span class="crowd-label">Sellers</span><div class="avs">${person('Dee', 'sell')}${person('Eli', 'sell')}${person('Fay', 'sell')}</div></div>
       </div>
-      <p>The market&rsquo;s job is to match buyers with sellers, fairly and fast. A stock exchange works exactly the same way, just with shares of a company instead of apples.</p>`
+      <p>The market&rsquo;s job is to match buyers with sellers. A stock exchange works the same way, except people trade shares of a company instead of apples.</p>`
   }),
   () => ({
     title: 'Buyers post bids',
-    html: `<p class="lead">A buyer posts a <b class="bidc">bid</b>: the <b>most</b> they&rsquo;ll pay for a crate. &ldquo;Ben bids $20&rdquo; means Ben will buy a crate for $20 or less.</p>
+    html: `<p class="lead">A buyer posts a <b class="bidc">bid</b>, which is the most they are willing to pay for a crate. If Ben bids $20, he would rather pay less, but $20 is the highest he will go.</p>
       <div class="quiz" id="quiz">
-        <p class="q">A seller wants to sell one crate right now. Who should they sell to?</p>
+        <p class="q">You are a seller with one crate of apples, and you want to sell it for as much money as possible. Which buyer do you sell to?</p>
         <div class="choices">${pick('Ana', 18, 'buy')}${pick('Ben', 20, 'buy')}${pick('Cai', 19, 'buy')}</div>
-        <p class="feedback" aria-live="polite">Tap a buyer.</p>
+        <p class="feedback" aria-live="polite">Pick a buyer.</p>
       </div>`,
     mount: el => quizMount(el.querySelector('#quiz'), 'Ben',
-      'Right. Ben pays the most, so a seller wants Ben. <b>The highest bid is the best bid.</b>',
-      n => `${n} pays less than Ben would. Which buyer pays the most?`)
+      'Right. Ben pays you the most ($20), so you sell to Ben. That is why <b>the highest bid is the best bid.</b>',
+      (n, p) => `${n} would only pay you ${p}. Another buyer would pay you more. Try again.`)
   }),
   () => ({
     title: 'Sellers post asks',
-    html: `<p class="lead">A seller posts an <b class="askc">ask</b>: the <b>least</b> they&rsquo;ll accept for a crate. &ldquo;Eli asks $21&rdquo; means Eli will sell a crate for $21 or more.</p>
+    html: `<p class="lead">A seller posts an <b class="askc">ask</b>, which is the least they are willing to accept for a crate. If Eli asks $21, he would rather get more, but $21 is the lowest he will go.</p>
       <div class="quiz" id="quiz">
-        <p class="q">You want to buy one crate. Who do you buy from?</p>
+        <p class="q">You are a buyer who needs one crate of apples, and you want to pay as little as possible. Which seller do you buy from?</p>
         <div class="choices">${pick('Dee', 23, 'sell')}${pick('Eli', 21, 'sell')}${pick('Fay', 22, 'sell')}</div>
-        <p class="feedback" aria-live="polite">Tap a seller.</p>
+        <p class="feedback" aria-live="polite">Pick a seller.</p>
       </div>`,
     mount: el => quizMount(el.querySelector('#quiz'), 'Eli',
-      'Right. Eli is the cheapest, so buyers want Eli. <b>The lowest ask is the best ask.</b>',
-      n => `${n} costs more than Eli. Which seller is cheapest?`)
+      'Right. Eli charges you the least ($21), so you buy from Eli. That is why <b>the lowest ask is the best ask.</b>',
+      (n, p) => `${n} would charge you ${p}. Another seller would charge you less. Try again.`)
   }),
   () => ({
     title: 'The order book',
-    html: `<p class="lead">The market keeps every waiting order in an <b>order book</b>. Bids are listed from highest down, asks from lowest up, so the two best prices face each other in the middle.</p>
+    html: `<p class="lead">The market keeps all waiting orders in an <b>order book</b>. Bids are sorted from highest to lowest and asks from lowest to highest, so the two best prices are next to each other.</p>
       ${bookHTML(BASE_BIDS(), BASE_ASKS())}
-      <p>The best bid is <b class="bidc">$20</b> and the best ask is <b class="askc">$21</b>. The $1 gap between them is called the <b>spread</b>. Nobody&rsquo;s prices overlap yet, so nothing happens: everyone waits.</p>`
+      <p>To decide whether a trade can happen, we only need to compare two prices: the <b class="bidc">highest bid ($20)</b> and the <b class="askc">lowest ask ($21)</b>.</p>
+      ${priceLine(20, 21)}
+      <ul class="rule">
+        <li><b>If the lowest ask is higher than the highest bid, no trade happens.</b> The lowest price any seller will accept ($21) is still higher than the highest price any buyer will pay ($20). This gap is called the <b>spread</b>.</li>
+        <li><b>If the two prices meet</b> (the highest bid is at least the lowest ask), a buyer and a seller agree on a price and a trade happens.</li>
+      </ul>`
   }),
   () => ({
     title: 'Making a trade',
-    html: `<p class="lead">Gus wants one crate. Pick the most he&rsquo;ll pay and post his bid. A trade happens when a bid is <b>at least</b> the best ask.</p>
+    html: `<p class="lead">Right now there is no trade, because the highest bid ($20) is below the lowest ask ($21). A new buyer, Gus, wants one crate. Choose his bid and post it. If his bid reaches $21, a trade happens.</p>
       <div class="try">
         <div class="stepper"><button id="gDn" aria-label="Lower Gus's bid">−</button><span class="pre">$</span><input id="gusPx" type="number" min="10" max="30" value="19" aria-label="Gus's bid"><button id="gUp" aria-label="Raise Gus's bid">+</button></div>
         <button class="btn buy" id="gusGo">Post Gus&rsquo;s bid</button>
         <button class="btn ghost" id="gusReset" hidden>Try another price</button>
       </div>
       <div id="gusBook">${bookHTML(BASE_BIDS(), BASE_ASKS())}</div>
-      <div class="callout" id="gusMsg">Try <b>$19</b> first, then something like <b>$24</b>.</div>`,
+      <div id="gusLine">${priceLine(20, 21)}</div>
+      <div class="callout" id="gusMsg">Try <b>$19</b> first, then try <b>$24</b>.</div>`,
     mount: el => {
       const inp = el.querySelector('#gusPx');
       const clamp = v => Math.max(10, Math.min(30, v));
       el.querySelector('#gDn').onclick = () => { inp.value = clamp((+inp.value || 19) - 1); };
       el.querySelector('#gUp').onclick = () => { inp.value = clamp((+inp.value || 19) + 1); };
-      const go = el.querySelector('#gusGo'), reset = el.querySelector('#gusReset'), msg = el.querySelector('#gusMsg'), bookEl = el.querySelector('#gusBook');
+      const go = el.querySelector('#gusGo'), reset = el.querySelector('#gusReset'), msg = el.querySelector('#gusMsg'), bookEl = el.querySelector('#gusBook'), lineEl = el.querySelector('#gusLine');
       go.onclick = () => {
         const p = clamp(Math.round(+inp.value || 19)); inp.value = p;
         const bids = BASE_BIDS(), asks = BASE_ASKS();
+        lineEl.innerHTML = priceLine(Math.max(20, p), 21, p > 20 ? 'Gus' : '');
         if (p >= 21) {
           asks[0].cls = 'gone';
           bookEl.innerHTML = bookHTML(bids, asks);
           msg.className = 'callout trade';
-          msg.innerHTML = `<b>Trade!</b> Gus buys a crate from Eli for <b>$21</b>. ` +
-            (p > 21 ? `Gus was willing to pay $${p}, but he only pays $21: a trade happens at the price of the order that was already waiting, which was Eli&rsquo;s. ` : '') +
-            `Eli&rsquo;s ask is filled, so it leaves the book, and the new best ask is Fay&rsquo;s $22.`;
+          msg.innerHTML = `<b>Trade.</b> Gus&rsquo;s $${p} bid reaches Eli&rsquo;s $21 ask, so they trade at <b>$21</b>. ` +
+            (p > 21 ? `Gus pays $21, not $${p}, because a trade happens at the price of the order that was already waiting (Eli&rsquo;s). ` : '') +
+            `Eli&rsquo;s ask is filled and leaves the book, so Fay&rsquo;s $22 is now the lowest ask.`;
         } else {
           bids.push({ name: 'Gus', p, q: 1, t: 9, cls: 'fresh' });
           bookEl.innerHTML = bookHTML(bids, asks);
           msg.className = 'callout wait';
-          msg.innerHTML = `$${p} is below the best ask of $21, so no seller will take it. Gus&rsquo;s bid <b>waits in the book</b>` +
-            (p > 20 ? ', and it&rsquo;s now the best bid.' : p === 20 ? ' behind Ben, who posted $20 first.' : '.');
+          msg.innerHTML = `<b>No trade.</b> Gus&rsquo;s $${p} bid is below the lowest ask ($21), so his bid <b>waits in the book</b>` +
+            (p === 20 ? ' behind Ben, who posted $20 first.' : '.');
         }
         go.hidden = true; reset.hidden = false; reset.focus();
       };
       reset.onclick = () => {
         bookEl.innerHTML = bookHTML(BASE_BIDS(), BASE_ASKS());
-        msg.className = 'callout'; msg.innerHTML = 'Pick a price and post again. Anything $21 or higher makes a trade.';
+        lineEl.innerHTML = priceLine(20, 21);
+        msg.className = 'callout'; msg.innerHTML = 'Choose another price and post again. Any bid of $21 or more will trade with Eli.';
         go.hidden = false; reset.hidden = true; go.focus();
       };
     }
@@ -784,7 +828,7 @@ const TUT = [
       <div class="try"><button class="btn buy" id="hanaGo">Post Hana&rsquo;s bid</button></div>
       <div id="hanaBook"></div>
       <ol class="log" id="hanaLog"></ol>
-      <p class="note">One more rule: if two people post the same price, whoever posted first trades first.</p>`,
+      <p class="note">If two people post the same price, the one who posted first trades first.</p>`,
     mount: el => {
       const go = el.querySelector('#hanaGo'), bookEl = el.querySelector('#hanaBook'), log = el.querySelector('#hanaLog');
       const asks0 = () => [{ name: 'Eli', p: 21, q: 1, t: 4 }, { name: 'Fay', p: 22, q: 2, t: 5 }, { name: 'Dee', p: 23, q: 1, t: 6 }];
@@ -800,29 +844,30 @@ const TUT = [
         bids.push(hana);
         bookEl.innerHTML = bookHTML(bids, asks);
         const add = h => { const li = document.createElement('li'); li.innerHTML = h; log.appendChild(li); };
-        at(900, () => { asks[0].cls = 'matching'; bookEl.innerHTML = bookHTML(bids, asks); add('Hana&rsquo;s $22 is at least Eli&rsquo;s $21, so they trade <b>1 crate at $21</b>. Hana still wants 2.'); });
-        at(2600, () => { asks[0].cls = 'gone'; hana.q = 2; asks[1].cls = 'matching'; bookEl.innerHTML = bookHTML(bids, asks); add('Next best ask: Fay at $22. Hana&rsquo;s $22 is at least $22, so they trade <b>2 crates at $22</b>. Hana has all 3.'); });
-        at(4300, () => { asks[1].cls = 'gone'; hana.cls = 'gone'; hana.q = 0; bookEl.innerHTML = bookHTML(bids.filter(b => b !== hana), asks); add('Hana is done. Dee&rsquo;s $23 is now the best ask, above every bid, so trading stops.'); go.disabled = false; go.textContent = 'Replay'; });
+        at(900, () => { asks[0].cls = 'matching'; bookEl.innerHTML = bookHTML(bids, asks); add('Hana&rsquo;s $22 bid reaches Eli&rsquo;s $21 ask. They trade <b>1 crate at $21</b>. Hana still wants 2.'); });
+        at(2600, () => { asks[0].cls = 'gone'; hana.q = 2; asks[1].cls = 'matching'; bookEl.innerHTML = bookHTML(bids, asks); add('The next lowest ask is Fay at $22, which is still within Hana&rsquo;s limit. They trade <b>2 crates at $22</b>. Hana now has all 3.'); });
+        at(4300, () => { asks[1].cls = 'gone'; hana.cls = 'gone'; hana.q = 0; bookEl.innerHTML = bookHTML(bids.filter(b => b !== hana), asks); add('Hana&rsquo;s order is filled. The lowest ask is now Dee&rsquo;s $23, which is above every bid, so trading stops.'); go.disabled = false; go.textContent = 'Replay'; });
       };
       el._cleanup = () => timers.forEach(clearTimeout);
     }
   }),
   () => ({
-    title: 'So where do heaps come in?',
-    html: `<p class="lead">After <b>every</b> new order, the market asks the same two questions: what&rsquo;s the best bid, and what&rsquo;s the best ask? A real exchange handles thousands of orders a second, so the answers have to be instant.</p>
+    title: 'Where heaps come in',
+    html: `<p class="lead">After every new order, the market needs to know the highest bid and the lowest ask. A real exchange gets thousands of orders a second, so it can&rsquo;t search through every order each time. Heaps solve this problem.</p>
       <div class="why">
-        <div class="mini bids"><h4>Bids in a max-heap</h4><svg class="tree" id="tutBids" viewBox="0 0 480 190"><text class="root-label" x="240" y="13">BEST BID</text><g class="edges"></g><g class="nodes"></g></svg></div>
-        <div class="mini asks"><h4>Asks in a min-heap</h4><svg class="tree" id="tutAsks" viewBox="0 0 480 190"><text class="root-label" x="240" y="13">BEST ASK</text><g class="edges"></g><g class="nodes"></g></svg></div>
+        <div class="mini bids"><h4>Bids in a max-heap</h4><svg class="tree" id="tutBids" viewBox="0 0 480 190"><text class="root-label" x="240" y="13">HIGHEST BID</text><g class="edges"></g><g class="nodes"></g></svg></div>
+        <div class="mini asks"><h4>Asks in a min-heap</h4><svg class="tree" id="tutAsks" viewBox="0 0 480 190"><text class="root-label" x="240" y="13">LOWEST ASK</text><g class="edges"></g><g class="nodes"></g></svg></div>
       </div>
       <ul>
-        <li>The best bid is always at the root of a <b class="bidc">max-heap</b>, and the best ask is always at the root of a <b class="askc">min-heap</b>.</li>
-        <li>Adding or removing an order takes only a few swaps, even with thousands of orders (about log₂ n).</li>
+        <li>Bids are stored in a <b class="bidc">max-heap</b>, so the highest bid is always at the root.</li>
+        <li>Asks are stored in a <b class="askc">min-heap</b>, so the lowest ask is always at the root.</li>
+        <li>Adding or removing an order only takes about log₂ n swaps, even with thousands of orders.</li>
       </ul>
-      <div class="cta"><a class="btn primary big" href="#watch">Watch the heaps in action →</a><a class="btn ghost big" href="#play">Jump to the game</a></div>`,
+      <div class="cta"><a class="btn primary big" href="#watch">See the heaps in action →</a><a class="btn ghost big" href="#play">Go to the game</a></div>`,
     mount: el => {
       const mk = (arr, k) => arr.map((p, i) => ({ id: k + i, price: p, qty: 1 }));
-      new HeapView(el.querySelector('#tutBids'), { showQty: false }).render(mk([20, 19, 18, 15, 17, 16], 'b'));
-      new HeapView(el.querySelector('#tutAsks'), { showQty: false }).render(mk([21, 23, 22, 26, 24, 25], 'a'));
+      new HeapView(el.querySelector('#tutBids')).render(mk([20, 19, 18, 15, 17, 16], 'b'));
+      new HeapView(el.querySelector('#tutAsks')).render(mk([21, 23, 22, 26, 24, 25], 'a'));
     }
   })
 ];
@@ -859,37 +904,35 @@ class Heap {
     return x.seq < y.seq;
   }
   insert(o, rec) {
-    const a = this.a, k = this.key;
+    const a = this.a, k = this.key, cw = k === 'bids' ? 'higher' : 'lower';
     a.push(o);
     let i = a.length - 1;
-    const who = o.who === 'you' ? 'You post' : 'A trader posts';
-    rec.snap(`${who} a ${o.side} order: ${crates(o.qty)} at ${P(o.price)}. It goes into the next free spot in the ${k} array, index ${i}.` +
+    rec.snap(`${o.who === 'you' ? 'You post' : 'A trader posts'} a ${o.side} order: ${crates(o.qty)} at ${P(o.price)}. It is added to the end of the ${k} array, at index ${i}.` +
       (i === 0 ? ' The heap was empty, so it is also the root.' : ''), { where: k, code: 10, hl: { [k]: { [i]: 'new' } } });
     while (i > 0) {
       const p = (i - 1) >> 1, x = a[i], y = a[p];
       const b = this.better(x, y);
-      const head = `Compare ${P(x.price)} with its parent ${P(y.price)} at index ${p}, because (${i} − 1) / 2 = ${p}.`;
+      const head = `Compare ${P(x.price)} with its parent ${P(y.price)} at index ${p} (the parent of index ${i} is (${i} − 1) / 2 = ${p}).`;
       if (!b) {
-        const why = x.price === y.price ? 'Same price, and the parent arrived first, so it keeps its place.'
-          : (k === 'bids' ? 'The parent bid is higher, so the new order stays put.' : 'The parent ask is lower, so the new order stays put.');
+        const why = x.price === y.price ? 'The prices are equal and the parent was posted first, so the new order stays.' : `${P(y.price)} is already ${cw}, so the new order stays.`;
         rec.snap(`${head} ${why} The heap is in order.`, { where: k, code: 13, hl: { [k]: { [i]: 'ok', [p]: 'cmp' } } });
         return;
       }
       a[i] = y; a[p] = x;
-      const top = p === 0 ? ` It&rsquo;s now at the root: the best ${this.word} in the book.` : '';
-      rec.snap(`${head} ${k === 'bids' ? 'The higher bid' : 'The lower ask'} moves up, so they swap.${top}`, { where: k, code: 14, hl: { [k]: { [p]: 'swap', [i]: 'cmp' } } });
+      const top = p === 0 ? ` It is now at the root, so it is the new ${k === 'bids' ? 'highest bid' : 'lowest ask'}.` : '';
+      rec.snap(`${head} ${P(x.price)} is ${cw}, so they swap.${top}`, { where: k, code: 14, hl: { [k]: { [p]: 'swap', [i]: 'cmp' } } });
       i = p;
     }
   }
   removeBest(rec) {
-    const a = this.a, k = this.key, w = this.word;
+    const a = this.a, k = this.key, w = this.word, cw = k === 'bids' ? 'higher' : 'lower';
     const best = a[0], last = a.pop();
     if (!a.length) {
-      rec.snap(`The ${w} at the root is completely filled and leaves. The ${k} heap is now empty.`, { where: k, code: 19 });
+      rec.snap(`The ${w} at the root is filled, so it is removed. The ${k} heap is now empty.`, { where: k, code: 19 });
       return best;
     }
     a[0] = last;
-    rec.snap(`The filled ${w} leaves the root. To fill the hole, the last order in the array (${P(last.price)}, index ${a.length}) moves into the root.`,
+    rec.snap(`The ${w} at the root is filled, so it is removed. The last order in the array (${P(last.price)}, index ${a.length}) moves to the root, and now it has to be sifted down to fix the heap.`,
       { where: k, code: 20, hl: { [k]: { 0: 'swap' } } });
     const n = a.length;
     if (n === 1) {
@@ -904,18 +947,18 @@ class Heap {
       const b = this.better(a[c], a[i]);
       const hl = { [i]: 'cmp', [c]: 'cmp' };
       if (r < n) hl[c === l ? r : l] = 'dim';
-      const kids = r < n ? `Its children are ${P(a[l].price)} and ${P(a[r].price)}; the better one is ${P(a[c].price)}.` : `Its only child is ${P(a[c].price)}.`;
+      const kids = r < n ? `children ${P(a[l].price)} and ${P(a[r].price)}` : `one child, ${P(a[l].price)}`;
       if (!b) {
-        const why = a[c].price === a[i].price ? 'Same price, and the parent arrived first, so it stays.' : `${P(a[i].price)} is already better, so it stays.`;
         hl[i] = 'ok';
-        rec.snap(`Sift down from index ${i}. ${kids} ${why} The heap is back in order.`, { where: k, code: 25, hl: { [k]: hl } });
+        const why = a[c].price === a[i].price ? 'The prices are equal and it was posted first, so it stays.' : `It is already ${cw} than ${r < n ? 'both' : 'its child'}, so it stays.`;
+        rec.snap(`${P(a[i].price)} has ${kids}. ${why} The heap is fixed.`, { where: k, code: 25, hl: { [k]: hl } });
         return best;
       }
       const t = a[i]; a[i] = a[c]; a[c] = t;
-      const end = 2 * c + 1 >= n ? ` It has no children now, so the heap is back in order.` : '';
+      const end = 2 * c + 1 >= n ? ' It has no children now, so the heap is fixed.' : '';
       const shl = { [c]: 'swap', [i]: 'cmp' };
       if (r < n) shl[c === l ? r : l] = 'dim';
-      rec.snap(`Sift down from index ${i} (${P(t.price)}). ${kids} The child is better, so they swap and ${P(t.price)} sinks to index ${c}.${end}`, { where: k, code: 26, hl: { [k]: shl } });
+      rec.snap(`${P(t.price)} has ${kids}. The ${cw} child is ${P(a[i].price)}, which is ${cw} than ${P(t.price)}, so they swap and ${P(t.price)} moves down to index ${c}.${end}`, { where: k, code: 26, hl: { [k]: shl } });
       i = c;
     }
     return best;
@@ -936,23 +979,23 @@ function matchLoop(rec) {
   for (let guard = 0; guard < 1000; guard++) {
     const B = book.bids, A = book.asks;
     work.list += Math.max(0, B.size - 1) + Math.max(0, A.size - 1);
-    if (!B.size || !A.size) { rec.snap('There is nobody on the other side to trade with, so the order waits in the book.', { where: 'match', code: 3 }); return; }
+    if (!B.size || !A.size) { rec.snap('The other side of the book is empty, so there is no trade. The order waits in the book.', { where: 'match', code: 3 }); return; }
     const b = B.a[0], a = A.a[0];
     if (b.price < a.price) {
-      rec.snap(`Check the two roots: best bid ${P(b.price)} is below best ask ${P(a.price)}. No trade, so the order waits in the book. Done.`,
+      rec.snap(`Check the two roots: the highest bid is ${P(b.price)} and the lowest ask is ${P(a.price)}. ${P(b.price)} is below ${P(a.price)}, so there is no trade. The order waits in the book.`,
         { where: 'match', code: 3, hl: { bids: { 0: 'best' }, asks: { 0: 'best' } } });
       return;
     }
     const px = b.seq < a.seq ? b.price : a.price;
     const q = Math.min(b.qty, a.qty);
     const trade = { px, q, buyer: b.who, seller: a.who };
-    rec.snap(`Check the two roots: best bid ${P(b.price)} ≥ best ask ${P(a.price)}. They trade ${crates(q)} at ${P(px)}, the price of the order that was already waiting.`,
+    rec.snap(`Check the two roots: the highest bid (${P(b.price)}) is at least the lowest ask (${P(a.price)}), so they trade ${crates(q)} at ${P(px)}, the price of the order that was waiting first.`,
       { where: 'match', code: 4, hl: { bids: { 0: 'match' }, asks: { 0: 'match' } }, effect: () => addTrade(trade) });
     b.qty -= q; a.qty -= q;
     if (b.qty === 0) B.removeBest(rec);
     if (a.qty === 0) A.removeBest(rec);
-    if (b.qty > 0) rec.snap(`Partly filled: the bid at ${P(b.price)} still wants ${crates(b.qty)}, so it stays at the root.`, { where: 'bids', code: 3, hl: { bids: { 0: 'best' } } });
-    if (a.qty > 0) rec.snap(`Partly filled: the ask at ${P(a.price)} still has ${crates(a.qty)} to sell, so it stays at the root.`, { where: 'asks', code: 3, hl: { asks: { 0: 'best' } } });
+    if (b.qty > 0) rec.snap(`The bid at ${P(b.price)} is only partly filled. It stays at the root with ${crates(b.qty)} left.`, { where: 'bids', code: 3, hl: { bids: { 0: 'best' } } });
+    if (a.qty > 0) rec.snap(`The ask at ${P(a.price)} is only partly filled. It stays at the root with ${crates(a.qty)} left.`, { where: 'asks', code: 3, hl: { asks: { 0: 'best' } } });
   }
 }
 function submit(sideIn, price, qty, who) {
@@ -967,31 +1010,24 @@ function submit(sideIn, price, qty, who) {
 let episode = null, autoTimer = null, autoMs = 1600;
 function startEpisode(frames) {
   episode = { frames, i: 0, done: false };
-  showEpisodeFrame();
-  updatePlayer();
-  scheduleAuto();
+  showEpisodeFrame(); updatePlayer(); scheduleAuto();
 }
 function runEffect(f) { if (f.effect && !f.ran) { f.ran = true; f.effect(); } }
 function showEpisodeFrame() {
   const f = episode.frames[episode.i];
-  show(f);
-  runEffect(f);
+  show(f); runEffect(f);
   if (episode.i === episode.frames.length - 1) episode.done = true;
 }
 function nextStep() {
   if (!episode || episode.done) return;
   episode.i++;
-  showEpisodeFrame();
-  updatePlayer();
-  scheduleAuto();
+  showEpisodeFrame(); updatePlayer(); scheduleAuto();
 }
 function skipEpisode() {
   if (!episode || episode.done) return;
   for (let j = episode.i + 1; j < episode.frames.length; j++) runEffect(episode.frames[j]);
   episode.i = episode.frames.length - 1;
-  showEpisodeFrame();
-  updatePlayer();
-  scheduleAuto();
+  showEpisodeFrame(); updatePlayer(); scheduleAuto();
 }
 function scheduleAuto() {
   clearTimeout(autoTimer);
@@ -1000,11 +1036,8 @@ function scheduleAuto() {
 const busy = () => !!(episode && !episode.done);
 function updatePlayer() {
   const b = busy();
-  $('nextBtn').disabled = !b;
-  $('skipBtn').disabled = !b;
-  $('placeBtn').disabled = b;
-  $('randomBtn').disabled = b;
-  $('floodBtn').disabled = b;
+  $('nextBtn').disabled = !b; $('skipBtn').disabled = !b;
+  $('placeBtn').disabled = b; $('randomBtn').disabled = b; $('floodBtn').disabled = b;
   $('stepCount').textContent = episode ? (episode.done ? `Done · ${episode.frames.length} step${episode.frames.length === 1 ? '' : 's'}` : `Step ${episode.i + 1} of ${episode.frames.length}`) : '';
   updateHint();
 }
@@ -1064,8 +1097,8 @@ function renderWork(w) {
   $('barList').style.width = (w.list / mx * 100) + '%';
   let msg;
   if (w.heap === 0 && w.list === 0) msg = 'Price comparisons so far. Place an order to start counting.';
-  else if (w.list <= w.heap * 1.5) msg = 'With a small book the two are close. Add more orders and the gap grows.';
-  else msg = `The list exchange has done ${(w.list / Math.max(w.heap, 1)).toFixed(1)}× as many comparisons.`;
+  else if (w.list <= w.heap * 1.5) msg = 'With a small book, the two are close. Add more orders to see the difference.';
+  else msg = `The list market has done ${(w.list / Math.max(w.heap, 1)).toFixed(1)}× as many comparisons.`;
   $('ratio').textContent = msg;
 }
 function renderChart() {
@@ -1089,7 +1122,7 @@ function renderTape() {
   const items = trades.slice(-30).reverse();
   $('tape').innerHTML = items.length ? items.map(t => {
     const mine = t.buyer === 'you' || t.seller === 'you';
-    const who = t.buyer === 'you' ? 'you bought' : t.seller === 'you' ? 'you sold' : 'trader ↔ trader';
+    const who = t.buyer === 'you' ? 'you bought' : t.seller === 'you' ? 'you sold' : 'trader to trader';
     return `<li class="${mine ? 'you' : ''}"><span class="tp">$${t.px}</span><span class="tq">${crates(t.q)}</span><span class="tw">${who}</span></li>`;
   }).join('') : '<li><span class="tw">No trades yet</span></li>';
 }
@@ -1101,17 +1134,17 @@ function addTrade(t) {
 }
 function updateHint() {
   const h = $('ticketHint');
-  if (busy()) { h.innerHTML = '<span class="warn">Finish this order first:</span> press <b>Next step</b>, or <b>Skip to end</b>.'; return; }
+  if (busy()) { h.innerHTML = '<span class="warn">Finish this order first:</span> click <b>Next step</b> or <b>Skip to end</b>.'; return; }
   if (!shown) return;
   const b = shown.bids[0], a = shown.asks[0];
-  if (side === 'buy') h.textContent = a ? `The best ask is $${a.price}. Buying at $${a.price} or more trades right away; a lower price waits in the buyers' heap.` : 'There are no sellers yet, so a buy will wait in the buyers\' heap.';
-  else h.textContent = b ? `The best bid is $${b.price}. Selling at $${b.price} or less trades right away; a higher price waits in the sellers' heap.` : 'There are no buyers yet, so a sell will wait in the sellers\' heap.';
+  if (side === 'buy') h.textContent = a ? `The lowest ask is $${a.price}. A buy at $${a.price} or higher trades right away. A lower price waits in the bids heap.` : 'There are no asks, so a buy order will wait in the bids heap.';
+  else h.textContent = b ? `The highest bid is $${b.price}. A sell at $${b.price} or lower trades right away. A higher price waits in the asks heap.` : 'There are no bids, so a sell order will wait in the asks heap.';
 }
 function show(f) {
   shown = f;
   watchViews.bids.render(f.bids, f.hl.bids || {});
   watchViews.asks.render(f.asks, f.hl.asks || {});
-  const labels = { bids: 'Buyers’ heap', asks: 'Sellers’ heap', match: 'Matching', '': 'Order book' };
+  const labels = { bids: 'Bids heap', asks: 'Asks heap', match: 'Matching', '': 'Order book' };
   $('narrChip').textContent = labels[f.where] || 'Order book';
   $('narrChip').className = 'chip ' + (f.where || '');
   $('player').className = 'card player ' + (f.where || '');
@@ -1119,7 +1152,7 @@ function show(f) {
   codeLines.forEach((el, i) => el.classList.toggle('on', i + 1 === f.code));
   renderWork(f.work);
   const nb = f.bids.length, na = f.asks.length, n = Math.max(nb, na);
-  $('bookSize').textContent = `Right now: ${nb} bids and ${na} asks. Finding the best price costs the heap 0 comparisons and the list ${Math.max(0, n - 1)}. Adding an order to the heap takes at most ${Math.max(1, Math.ceil(Math.log2(n + 1)))}.`;
+  $('bookSize').textContent = `Book size: ${nb} bids and ${na} asks. Finding the best price takes the heap 0 comparisons and the list ${Math.max(0, n - 1)}. Adding an order to the heap takes at most ${Math.max(1, Math.ceil(Math.log2(n + 1)))}.`;
   updateHint();
 }
 
@@ -1148,7 +1181,7 @@ function flood() {
     (s === 'buy' ? book.bids : book.asks).insert(o, rec);
     matchLoop(rec);
   }
-  rec.final(`400 orders just landed in the book (no steps shown). Now place a few more and watch the counters: the list exchange scans about ${book.bids.size} orders per side to find a price, while the heap reads its root.`);
+  rec.final(`400 orders were added to the book (steps skipped). Place a few more orders and compare the counters: the list market now checks about ${book.bids.size} orders per side to find the best price, while the heap reads the root.`);
   startEpisode(rec.frames);
 }
 function seed() {
@@ -1164,7 +1197,7 @@ function seed() {
     book.asks.insert({ id: ++seq, seq, side: 'sell', price: p, qty: q, who: 'bot' }, rec));
   [20, 21, 20, 19, 20, 20, 21, 22, 21, 21, 20, 19, 20, 21].forEach(px => trades.push({ px, q: ri(1, 3), buyer: 'bot', seller: 'bot' }));
   work = { heap: 0, list: 0 };
-  show(makeFrame(`This is the apple market&rsquo;s order book, stored as two heaps. The order above is ready to go: <b>buy 1 crate at $21</b>. Press <b>Place buy order</b>, then click <b>Next step</b> to walk through everything the exchange does.`, {}));
+  show(makeFrame('This is the order book stored as two heaps. The order above is set to <b>buy 1 crate at $21</b>. Click <b>Place buy order</b>, then click <b>Next step</b> to go through what the exchange does.', {}));
   renderTape(); renderChart();
   setSide('buy');
   updatePlayer();
@@ -1230,18 +1263,20 @@ tabs.forEach((t, i) => {
 $('moreBox').addEventListener('toggle', () => { if ($('moreBox').open) renderChart(); });
 
 /* =========================================================
-   3. PLAY: run the exchange by hand
+   3. PLAY: run the exchange by hand (12 orders)
    ========================================================= */
+const TOTAL = 12, HALF = 6;
 const G = { bids: [], asks: [] };
-const gViews = { bids: new HeapView($('gBidsTree'), { showQty: false }), asks: new HeapView($('gAsksTree'), { showQty: false }) };
-const SIDE = { bids: { name: 'buyers’', word: 'bid', kind: 'max-heap', better: 'higher' }, asks: { name: 'sellers’', word: 'ask', kind: 'min-heap', better: 'lower' } };
+const gViews = { bids: new HeapView($('gBidsTree')), asks: new HeapView($('gAsksTree')) };
+const SD = { bids: { heap: 'bids heap', word: 'bid', better: 'higher', kind: 'max-heap' }, asks: { heap: 'asks heap', word: 'ask', better: 'lower', kind: 'min-heap' } };
 const gBetter = (k, a, b) => k === 'bids' ? a.price > b.price : a.price < b.price;
 const HEART = full => `<svg width="22" height="20" viewBox="0 0 24 22" aria-hidden="true"><path class="${full ? 'full' : 'empty-h'}" d="M12 21s-8.5-5.3-10.6-10.1C-.3 6.9 2.4 2 6.9 2c2.3 0 4 1.3 5.1 3 1.1-1.7 2.8-3 5.1-3 4.5 0 7.2 4.9 5.5 8.9C20.5 15.7 12 21 12 21z"/></svg>`;
-const limitFor = lvl => Math.max(5, 13 - 2 * lvl) * 1000;
+const mult = () => Math.min(5, 1 + Math.floor(G.streak / 4));
+const timeLimit = () => (G.handled < HALF ? 12 : 9) * 1000;
 
 function gRender(hl = {}, active = null) {
-  gViews.bids.render(G.bids.map(o => ({ ...o, qty: 1 })), hl.bids || {});
-  gViews.asks.render(G.asks.map(o => ({ ...o, qty: 1 })), hl.asks || {});
+  gViews.bids.render(G.bids, hl.bids || {});
+  gViews.asks.render(G.asks, hl.asks || {});
   ['bids', 'asks'].forEach(k => {
     const card = $(k === 'bids' ? 'gBidsCard' : 'gAsksCard');
     card.classList.toggle('active', active === k);
@@ -1250,9 +1285,8 @@ function gRender(hl = {}, active = null) {
 }
 function gHud() {
   $('gScore').textContent = G.score.toLocaleString();
-  $('gStreak').textContent = `${G.streak} · ×${G.mult()}`;
-  $('gLevel').textContent = G.level;
-  $('gOrders').textContent = G.handled;
+  $('gStreak').textContent = `${G.streak} · ×${mult()}`;
+  $('gOrder').textContent = `${Math.min(TOTAL, Math.max(1, G.served))} of ${TOTAL}`;
   $('gHearts').innerHTML = [0, 1, 2].map(i => HEART(i < G.hearts)).join('');
   $('gHearts').setAttribute('aria-label', `${G.hearts} lives left`);
 }
@@ -1268,84 +1302,117 @@ function info(text, hl, active) {
 function startGame() {
   (G.pending || []).forEach(clearTimeout);
   stopTimer();
+  const mk = (arr, k) => arr.map((p, i) => ({ id: k + i, t: 0, price: p, qty: 1 }));
   Object.assign(G, {
-    bids: [20, 18, 19, 15, 17, 16].map((p, i) => ({ id: 'b' + i, t: 0, price: p })),
-    asks: [21, 23, 22, 25, 24, 26].map((p, i) => ({ id: 'a' + i, t: 0, price: p })),
-    seq: 0, score: 0, streak: 0, bestStreak: 0, hearts: 3, level: 1, handled: 0, right: 0, total: 0,
-    task: null, cur: null, pending: [], removals: [], relaxed: $('relaxed').checked, over: false
+    bids: mk([20, 18, 19, 15, 17, 16], 'b'), asks: mk([21, 23, 22, 25, 24, 26], 'a'),
+    seq: 0, served: 0, handled: 0, score: 0, streak: 0, bestStreak: 0, hearts: 3, right: 0, total: 0,
+    task: null, cur: null, pending: [], removals: [], relaxed: $('relaxed').checked, over: false, pendingContinue: null, remaining: 0
   });
-  G.mult = () => Math.min(5, 1 + Math.floor(G.streak / 4));
   gViews.bids.clear(); gViews.asks.clear();
   $('gameStart').hidden = true; $('gameOver').hidden = true; $('gameBoard').hidden = false;
   $('gToast').innerHTML = '';
+  $('gTicket').textContent = '–';
   gHud();
-  $('gTicket').textContent = 'Opening…';
-  info('The market is open. Here comes the first order…');
-  later(nextOrder, 1100);
+  info('The market is open. The first order is coming in.');
+  later(nextOrder, 1000);
 }
 function genOrder() {
   const B = G.bids, A = G.asks;
   let s = Math.random() < 0.5 ? 'buy' : 'sell';
-  if (B.length >= 13 && B.length >= A.length) s = 'sell';
-  else if (A.length >= 13) s = 'buy';
+  if (B.length >= 12 && B.length >= A.length) s = 'sell';
+  else if (A.length >= 12) s = 'buy';
   else if (B.length < 2) s = 'buy';
   else if (A.length < 2) s = 'sell';
   const bb = B.length ? B[0].price : 18, ba = A.length ? A[0].price : 22;
-  const crowd = (s === 'sell' && B.length >= 13) || (s === 'buy' && A.length >= 13);
+  const crowd = (s === 'sell' && B.length >= 12) || (s === 'buy' && A.length >= 12);
   let price;
-  if (s === 'buy') price = crowd ? ba + ri(0, 2) : ri(ba - 6, ba + 1);
-  else price = crowd ? bb - ri(0, 2) : ri(bb - 1, bb + 6);
+  if (s === 'buy') price = crowd ? ba + ri(0, 2) : ri(ba - 5, ba + 1);
+  else price = crowd ? bb - ri(0, 2) : ri(bb - 1, bb + 5);
   price = Math.max(2, Math.min(80, price));
   const used = new Set((s === 'buy' ? B : A).map(o => o.price));
   for (let d = 1; used.has(price); d++) price += d % 2 ? d : -d; // keep prices unique inside a heap
-  price = Math.max(1, price);
   G.seq++;
-  return { id: 'o' + G.seq, t: G.seq, side: s, price };
+  return { id: 'o' + G.seq, t: G.seq, side: s, price: Math.max(1, price), qty: 1 };
 }
 function nextOrder() {
   if (G.over) return;
+  if (G.served >= TOTAL) return endGame();
+  if (G.served === HALF) {
+    $('gToast').innerHTML = '<span class="lvl-toast">Part 2: place each new order in one move.</span>';
+    later(() => { $('gToast').innerHTML = ''; }, 3500);
+  }
   const o = genOrder();
+  G.served++;
   const k = o.side === 'buy' ? 'bids' : 'asks';
-  G.orderDone = false;
   G[k].push(o);
-  G.cur = { k, i: G[k].length - 1 };
+  G.cur = { k, i: G[k].length - 1, o };
+  gHud();
   $('gTicket').innerHTML = `<span class="${o.side === 'buy' ? 'bidc' : 'askc'}">${o.side === 'buy' ? 'Buy' : 'Sell'}</span> 1 crate at <span class="px">$${o.price}</span>`;
-  info(`New ${SIDE[k].word}: <b>$${o.price}</b>. It lands in the next free spot at the bottom of the ${SIDE[k].name} heap.`, { [k]: { [G.cur.i]: 'cur' } }, k);
-  later(siftUpStep, 1000);
+  info(`New ${SD[k].word}: <b>$${o.price}</b>. It is added to the bottom of the ${SD[k].heap}.`, { [k]: { [G.cur.i]: 'cur' } }, k);
+  later(G.served <= HALF ? siftUpStep : placeStep, 1000);
 }
 function siftUpStep() {
   const { k, i } = G.cur, h = G[k];
-  if (i === 0) { info(`$${h[0].price} reached the root: it&rsquo;s the new best ${SIDE[k].word}.`, { [k]: { 0: 'cur' } }, k); return later(matchStep, 900); }
+  if (i === 0) { info(`$${h[0].price} is at the root, so it is the new ${k === 'bids' ? 'highest bid' : 'lowest ask'}.`, { [k]: { 0: 'cur' } }, k); return later(matchStep, 900); }
   const p = (i - 1) >> 1, x = h[i], y = h[p];
   const swap = gBetter(k, x, y);
   ask({
-    q: `Should <b>$${x.price}</b> swap up with its parent <b>$${y.price}</b>?`,
+    q: `Should <b>$${x.price}</b> swap with its parent <b>$${y.price}</b>?`,
     hl: { [k]: { [i]: 'cur', [p]: 'cmp' } }, active: k,
-    options: [{ id: 'swap', label: 'Swap up', key: 'ArrowUp', kbd: '↑' }, { id: 'stay', label: 'Leave it', key: 'Enter', kbd: 'Enter' }],
+    options: [{ id: 'swap', label: 'Swap up' }, { id: 'stay', label: 'Leave it' }],
     correct: swap ? 'swap' : 'stay',
-    explain: swap ? `In the ${SIDE[k].kind}, the ${SIDE[k].better} price goes on top. $${x.price} is ${SIDE[k].better} than $${y.price}, so it swaps up.`
-      : `In the ${SIDE[k].kind}, the ${SIDE[k].better} price goes on top. $${y.price} is already ${SIDE[k].better} than $${x.price}, so $${x.price} stays where it is.`,
+    explain: swap ? `In a ${SD[k].kind}, the ${SD[k].better} price goes on top. $${x.price} is ${SD[k].better} than $${y.price}, so they swap.`
+      : `In a ${SD[k].kind}, the ${SD[k].better} price goes on top. $${y.price} is already ${SD[k].better} than $${x.price}, so $${x.price} stays.`,
     then: c => {
       if (c === 'swap') { h[i] = y; h[p] = x; G.cur.i = p; gRender({ [k]: { [p]: 'cur' } }, k); later(siftUpStep, 420); }
       else later(matchStep, 300);
     }
   });
 }
+function placeStep() {
+  const { k, i } = G.cur, h = G[k], o = h[i];
+  if (i === 0) { info(`The ${SD[k].heap} was empty, so $${o.price} is the root.`, { [k]: { 0: 'cur' } }, k); return later(matchStep, 900); }
+  const path = [];
+  for (let j = i; ; j = (j - 1) >> 1) { path.push(j); if (j === 0) break; }
+  let fin = i;
+  while (fin > 0 && gBetter(k, o, h[(fin - 1) >> 1])) fin = (fin - 1) >> 1;
+  const hl = {}; path.forEach(j => { hl[j] = 'cmp'; }); hl[i] = 'cur';
+  const passed = path.slice(1, path.indexOf(fin) + 1).map(j => '$' + h[j].price);
+  ask({
+    q: `Where does <b>$${o.price}</b> end up? The highlighted nodes are its path to the root.`,
+    hl: { [k]: hl }, active: k,
+    options: path.map(j => ({ id: 'p' + j, label: j === i ? 'Stays at the bottom' : `Moves to $${h[j].price}&rsquo;s spot${j === 0 ? ' (root)' : ''}` })),
+    correct: 'p' + fin,
+    explain: fin === i
+      ? `$${o.price} is not ${SD[k].better} than its parent ($${h[(i - 1) >> 1].price}), so it stays at the bottom.`
+      : `$${o.price} keeps swapping up while it is ${SD[k].better} than its parent. It passes ${passed.join(', ')}${fin === 0 ? ' and reaches the root' : ` and stops below $${h[(fin - 1) >> 1].price}`}.`,
+    then: () => {
+      let j = i;
+      const step = () => {
+        if (j === fin) return later(matchStep, 500);
+        const p = (j - 1) >> 1; const t = h[j]; h[j] = h[p]; h[p] = t; j = p;
+        gRender({ [k]: { [j]: 'cur' } }, k);
+        later(step, 380);
+      };
+      step();
+    }
+  });
+}
 function matchStep() {
   const B = G.bids, A = G.asks;
-  if (!B.length || !A.length) { info('One side of the book is empty, so no trade is possible.'); return later(afterOrder, 900); }
+  if (!B.length || !A.length) { info('One side of the book is empty, so there is no trade.'); return later(afterOrder, 900); }
   const b = B[0], a = A[0], trade = b.price >= a.price;
   ask({
-    q: `Best bid <b class="bidc">$${b.price}</b>, best ask <b class="askc">$${a.price}</b>. Is there a trade?`,
+    q: `Highest bid <b class="bidc">$${b.price}</b>, lowest ask <b class="askc">$${a.price}</b>. Is there a trade?`,
     hl: { bids: { 0: 'cur' }, asks: { 0: 'cur' } }, active: 'both',
-    options: [{ id: 'trade', label: 'Trade!', key: 't', kbd: 'T' }, { id: 'none', label: 'No trade', key: 'n', kbd: 'N' }],
+    options: [{ id: 'trade', label: 'Trade' }, { id: 'none', label: 'No trade' }],
     correct: trade ? 'trade' : 'none',
-    explain: trade ? `A trade happens when the best bid is at least the best ask. $${b.price} ≥ $${a.price}, so they trade.`
-      : `A trade needs the best bid to be at least the best ask. $${b.price} is below $${a.price}, so the order just waits.`,
+    explain: trade ? `A trade happens when the highest bid is at least the lowest ask. $${b.price} ≥ $${a.price}, so they trade.`
+      : `A trade needs the highest bid to be at least the lowest ask. $${b.price} is below $${a.price}, so the order waits.`,
     then: c => {
       if (c === 'trade') {
         const px = b.t < a.t ? b.price : a.price;
-        info(`<b>Trade!</b> One crate changes hands at $${px}. Both orders are filled, so both roots leave their heaps.`, { bids: { 0: 'match' }, asks: { 0: 'match' } }, 'both');
+        info(`<b>Trade:</b> 1 crate at $${px}. Both orders are filled, so both roots are removed.`, { bids: { 0: 'match' }, asks: { 0: 'match' } }, 'both');
         G.removals = ['bids', 'asks'];
         later(nextRemoval, 1200);
       } else later(afterOrder, 300);
@@ -1355,36 +1422,33 @@ function matchStep() {
 function nextRemoval() {
   const k = G.removals.shift();
   if (!k) return later(afterOrder, 200);
-  const h = G[k];
-  const last = h.pop();
-  if (!h.length) { info(`The ${SIDE[k].name} heap is empty now.`, {}, k); return later(nextRemoval, 800); }
+  const h = G[k], last = h.pop();
+  if (!h.length) { info(`The ${SD[k].heap} is now empty.`, {}, k); return later(nextRemoval, 800); }
   h[0] = last;
-  G.cur = { k, i: 0 };
-  info(`The filled ${SIDE[k].word} is gone. The last ${SIDE[k].word} in the array, <b>$${last.price}</b>, jumps into the root. Time to repair the ${SIDE[k].name} heap.`, { [k]: { 0: 'cur' } }, k);
-  later(siftDownStep, 1300);
+  G.cur.k2 = k; G.cur.j = 0;
+  info(`The last ${SD[k].word} in the array, <b>$${last.price}</b>, moves to the root. Now fix the ${SD[k].heap}.`, { [k]: { 0: 'cur' } }, k);
+  later(siftDownStep, 1200);
 }
 function siftDownStep() {
-  const { k, i } = G.cur, h = G[k], n = h.length, l = 2 * i + 1, r = l + 1;
-  if (l >= n) { info(`$${h[i].price} has no children left. The ${SIDE[k].name} heap is fixed.`, { [k]: { [i]: 'ok' } }, k); return later(nextRemoval, 800); }
+  const k = G.cur.k2, i = G.cur.j, h = G[k], n = h.length, l = 2 * i + 1, r = l + 1;
+  if (l >= n) { info(`$${h[i].price} has no children, so the ${SD[k].heap} is fixed.`, { [k]: { [i]: 'ok' } }, k); return later(nextRemoval, 800); }
   let c = l;
   if (r < n && gBetter(k, h[r], h[l])) c = r;
   const down = gBetter(k, h[c], h[i]);
-  const correct = down ? (c === l ? 'left' : 'right') : 'stay';
-  const opts = [{ id: 'left', label: `Swap with $${h[l].price}`, key: 'ArrowLeft', kbd: '←' }];
-  if (r < n) opts.push({ id: 'right', label: `Swap with $${h[r].price}`, key: 'ArrowRight', kbd: '→' });
-  opts.push({ id: 'stay', label: 'Leave it', key: 'Enter', kbd: 'Enter' });
+  const opts = [{ id: 'left', label: `Swap with $${h[l].price}` }];
+  if (r < n) opts.push({ id: 'right', label: `Swap with $${h[r].price}` });
+  opts.push({ id: 'stay', label: 'Leave it' });
   const hl = { [i]: 'cur', [l]: 'cmp' };
   if (r < n) hl[r] = 'cmp';
-  const kids = r < n ? `$${h[l].price} and $${h[r].price}` : `$${h[l].price}`;
   ask({
-    q: `Repair the ${SIDE[k].name} heap: <b>$${h[i].price}</b> has ${r < n ? 'children' : 'one child'} ${kids}. What do you do?`,
-    hl: { [k]: hl }, active: k, options: opts, correct,
+    q: `<b>$${h[i].price}</b> has ${r < n ? `children $${h[l].price} and $${h[r].price}` : `one child, $${h[l].price}`}. What should happen?`,
+    hl: { [k]: hl }, active: k, options: opts, correct: down ? (c === l ? 'left' : 'right') : 'stay',
     explain: down
-      ? `$${h[c].price} is ${SIDE[k].better} than $${h[i].price}, so they swap.${r < n ? ` Always swap with the ${SIDE[k].better} of the two children, so the new parent beats both of them.` : ''}`
-      : `$${h[i].price} is already ${SIDE[k].better} than ${r < n ? 'both children' : 'its child'}, so the heap is fine. Leave it.`,
+      ? `$${h[c].price} is ${SD[k].better} than $${h[i].price}, so they swap.${r < n ? ` Always swap with the ${SD[k].better} child, so the new parent is better than both children.` : ''}`
+      : `$${h[i].price} is already ${SD[k].better} than ${r < n ? 'both children' : 'its child'}, so the heap is fixed.`,
     then: ch => {
-      if (ch === 'stay') { info(`The ${SIDE[k].name} heap is fixed.`, { [k]: { [i]: 'ok' } }, k); later(nextRemoval, 700); return; }
-      const t = h[i]; h[i] = h[c]; h[c] = t; G.cur.i = c;
+      if (ch === 'stay') { info(`The ${SD[k].heap} is fixed.`, { [k]: { [i]: 'ok' } }, k); later(nextRemoval, 700); return; }
+      const t = h[i]; h[i] = h[c]; h[c] = t; G.cur.j = c;
       gRender({ [k]: { [c]: 'cur' } }, k);
       later(siftDownStep, 420);
     }
@@ -1392,25 +1456,18 @@ function siftDownStep() {
 }
 function afterOrder() {
   if (G.over) return;
-  if (!G.orderDone) { G.orderDone = true; G.handled++; }
+  G.handled++;
   gHud();
-  if (G.handled > 0 && G.handled % 5 === 0 && G.lastLevelAt !== G.handled) {
-    G.lastLevelAt = G.handled; G.level++;
-    gHud();
-    $('gToast').innerHTML = `<span class="lvl-toast">Level ${G.level}!${G.relaxed ? '' : ' Less time per move.'}</span>`;
-    later(() => { $('gToast').innerHTML = ''; }, 2500);
-  }
-  if (G.bids.length && G.asks.length && G.bids[0].price >= G.asks[0].price) return matchStep();
   later(nextOrder, 500);
 }
 
-/* ----- decisions, timer, scoring ----- */
+/* ----- answers, timer, scoring ----- */
 let tRaf = 0;
 function ask(task) {
   G.task = task; task.answered = false;
   $('pq').className = 'pq'; $('pq').innerHTML = task.q;
   $('pfb').hidden = true;
-  $('pbtns').innerHTML = task.options.map(o => `<button class="btn ${o.id === 'stay' || o.id === 'none' ? 'ghost' : 'secondary'}" data-choice="${o.id}"><kbd>${o.kbd}</kbd> ${o.label}</button>`).join('');
+  $('pbtns').innerHTML = task.options.map((o, n) => `<button class="btn ${o.id === 'stay' || o.id === 'none' ? 'ghost' : 'secondary'}" data-choice="${o.id}"><kbd>${n + 1}</kbd> ${o.label}</button>`).join('');
   $('pbtns').querySelectorAll('button').forEach(b => b.addEventListener('click', () => answer(b.dataset.choice)));
   gRender(task.hl, task.active);
   startTimer();
@@ -1421,7 +1478,7 @@ function startTimer() {
   if (G.relaxed) { t.style.visibility = 'hidden'; return; }
   t.style.visibility = 'visible';
   if (currentView !== 'play') return; // resumeGame() starts it when the tab is shown again
-  G.limit = limitFor(G.level);
+  G.limit = timeLimit();
   G.deadline = performance.now() + (G.remaining || G.limit);
   G.remaining = 0;
   const tick = () => {
@@ -1443,7 +1500,7 @@ function answer(choice) {
   $('pbtns').querySelectorAll('button').forEach(b => { b.disabled = true; });
   if (choice === task.correct) {
     G.right++; G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak);
-    const pts = 10 * G.mult();
+    const pts = 10 * mult();
     G.score += pts;
     gHud();
     const pop = document.createElement('span');
@@ -1457,19 +1514,18 @@ function answer(choice) {
     gHud();
     const fb = $('pfb');
     fb.hidden = false;
-    fb.innerHTML = `<p><span class="t">${choice === null ? 'Time&rsquo;s up!' : 'Not quite.'}</span> ${task.explain}</p><div><button class="btn primary" id="gotIt">Got it, keep going <kbd>Enter</kbd></button></div>`;
-    const go = () => {
-      fb.hidden = true;
-      G.task = null;
-      if (G.hearts <= 0) return gameOver();
+    fb.innerHTML = `<p><span class="t">${choice === null ? 'Out of time.' : 'Not quite.'}</span> ${task.explain}</p><div><button class="btn primary" id="gotIt">Continue <kbd>Enter</kbd></button></div>`;
+    G.pendingContinue = () => {
+      G.pendingContinue = null;
+      fb.hidden = true; G.task = null;
+      if (G.hearts <= 0) return endGame();
       task.then(task.correct);
     };
-    G.pendingContinue = go;
-    $('gotIt').addEventListener('click', () => { G.pendingContinue = null; go(); });
+    $('gotIt').addEventListener('click', () => { if (G.pendingContinue) G.pendingContinue(); });
     $('gotIt').focus();
   }
 }
-function gameOver() {
+function endGame() {
   G.over = true;
   (G.pending || []).forEach(clearTimeout);
   stopTimer();
@@ -1477,14 +1533,15 @@ function gameOver() {
   const isBest = G.score > best;
   if (isBest) store.set('heap-exchange-best', G.score);
   $('gameBoard').hidden = true; $('gameOver').hidden = false;
-  $('goLine').innerHTML = isBest && G.score > 0 ? '<span class="newbest">New high score!</span> You kept the market running.' : `Your best so far is ${Math.max(best, G.score).toLocaleString()} points.`;
+  $('goLine').textContent = G.hearts > 0 ? `You handled all ${TOTAL} orders.` : `You ran out of lives after ${G.handled} order${G.handled === 1 ? '' : 's'}.`;
   $('goScore').textContent = G.score.toLocaleString();
-  $('goOrders').textContent = G.handled;
+  $('goOrders').textContent = `${G.handled} of ${TOTAL}`;
   $('goAcc').textContent = G.total ? `${Math.round(G.right / G.total * 100)}%` : '–';
   $('goStreak').textContent = G.bestStreak;
+  $('goBest').innerHTML = isBest && G.score > 0 ? '<span class="newbest">New high score.</span>' : `High score: ${Math.max(best, G.score).toLocaleString()}`;
   $('againBtn').focus();
 }
-function showBest() { const b = store.get('heap-exchange-best', 0); $('bestScore').textContent = b ? `Your high score: ${b.toLocaleString()}` : ''; }
+function showBest() { const b = store.get('heap-exchange-best', 0); $('bestScore').textContent = b ? `High score: ${b.toLocaleString()}` : ''; }
 $('startGame').addEventListener('click', startGame);
 $('againBtn').addEventListener('click', startGame);
 function pauseGame() { if (G.task && tRaf) { G.remaining = Math.max(500, G.deadline - performance.now()); stopTimer(); } }
@@ -1498,24 +1555,19 @@ document.addEventListener('keydown', e => {
   if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
   if (currentView === 'watch' && e.key === 'ArrowRight' && !e.target.closest('[role=tablist]')) { if (busy()) { e.preventDefault(); nextStep(); } return; }
   if (currentView !== 'play') return;
-  if (G.pendingContinue && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); const go = G.pendingContinue; G.pendingContinue = null; go(); return; }
+  if (G.pendingContinue && e.key === 'Enter') { e.preventDefault(); G.pendingContinue(); return; }
   if (!G.task || G.task.answered) return;
-  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  const opt = G.task.options.find(o => o.key === k || (o.id === 'stay' && k === ' '));
-  if (opt) { e.preventDefault(); answer(opt.id); }
+  const n = Number(e.key);
+  if (n >= 1 && n <= G.task.options.length) { e.preventDefault(); answer(G.task.options[n - 1].id); }
 });
 const VIEWS = ['learn', 'watch', 'play'];
 function route() {
   const h = location.hash.slice(1);
   const v = VIEWS.includes(h) ? h : 'learn';
-  if (v !== currentView) {
-    if (currentView === 'play') pauseGame();
-    currentView = v;
-  }
+  if (v !== currentView) { if (currentView === 'play') pauseGame(); currentView = v; }
   VIEWS.forEach(x => { $('view-' + x).hidden = x !== v; });
   document.querySelectorAll('nav.views a').forEach(a => { if (a.dataset.view === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  if (v === 'watch') { scheduleAuto(); renderChart(); }
-  else clearTimeout(autoTimer);
+  if (v === 'watch') { scheduleAuto(); renderChart(); } else clearTimeout(autoTimer);
   if (v === 'play') { showBest(); resumeGame(); }
   window.scrollTo(0, 0);
 }
