@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heap Exchange</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: three sections behind one tab bar (Learn, Watch, Play). Each section is a single centered column with one job. */
+  --bg: #f5f7f9;
+  --surface: #ffffff;
+  --ink: #18222d;
+  --muted: #64707d;
+  --line: #e2e7ec;
+  --accent: #2f5fd6;
+  --bid: #0b8457;
+  --ask: #cf4035;
+  --hl: #c98a06;
+  --bid-soft: color-mix(in srgb, var(--bid) 10%, var(--surface));
+  --ask-soft: color-mix(in srgb, var(--ask) 9%, var(--surface));
+  --hl-soft: color-mix(in srgb, var(--hl) 18%, var(--surface));
+  --accent-soft: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  --field: color-mix(in srgb, var(--bg) 60%, var(--surface));
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --dur: 380ms;
+  --radius: 14px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1319; --surface: #161d25; --ink: #e6ecf2; --muted: #95a2b0; --line: #26303b;
+    --accent: #84a6ff; --bid: #3ccb8c; --ask: #ff7064; --hl: #f2b53a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1319; --surface: #161d25; --ink: #e6ecf2; --muted: #95a2b0; --line: #26303b;
+  --accent: #84a6ff; --bid: #3ccb8c; --ask: #ff7064; --hl: #f2b53a;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15.5px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; }
+b { font-weight: 600; }
+.bidc { color: var(--bid); } .askc { color: var(--ask); }
+.app { max-width: 1120px; margin: 0 auto; padding: 22px 20px 40px; display: grid; gap: 18px; }
+.app > *, .view > * { min-width: 0; }
+nav.views { max-width: 100%; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; min-width: 0; }
+.view { display: grid; gap: 14px; }
+
+/* header + section tabs */
+header.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand svg { flex: 0 0 auto; }
+h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; margin: 0; }
+.tagline { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+nav.views { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px; overflow-x: auto; }
+nav.views a { display: flex; align-items: center; gap: 8px; padding: 7px 14px 7px 8px; border-radius: 9px; text-decoration: none; color: var(--muted); font-weight: 600; font-size: 14.5px; white-space: nowrap; }
+nav.views a .n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 12px var(--font-mono); background: var(--field); border: 1px solid var(--line); }
+nav.views a[aria-current="page"] { background: var(--accent-soft); color: var(--ink); }
+nav.views a[aria-current="page"] .n { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+
+/* shared controls */
+.btn { height: 42px; padding: 0 18px; border-radius: 10px; font-weight: 600; cursor: pointer; border: 1px solid transparent; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; font-size: 15px; }
+.btn.primary { background: var(--accent); color: var(--surface); }
+.btn.buy { background: var(--bid); color: var(--surface); }
+.btn.sell { background: var(--ask); color: var(--surface); }
+.btn.secondary { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.btn.ghost { background: transparent; color: var(--muted); border-color: var(--line); }
+.btn.big { height: 50px; padding: 0 26px; font-size: 16.5px; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.linkbtn { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 4px 0; text-decoration: none; font-size: 14.5px; }
+button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg { display: inline-flex; background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 2px; }
+.seg button { border: 0; background: transparent; padding: 0 14px; height: 34px; border-radius: 7px; font-weight: 600; font-size: 14px; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 0 0 1px var(--line); }
+.seg.side button[aria-pressed="true"].buy { background: var(--bid); color: var(--surface); box-shadow: none; }
+.seg.side button[aria-pressed="true"].sell { background: var(--ask); color: var(--surface); box-shadow: none; }
+.stepper { display: inline-flex; align-items: center; height: 42px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); overflow: hidden; }
+.stepper button { width: 36px; height: 100%; border: 0; background: transparent; font-size: 18px; cursor: pointer; color: var(--muted); }
+.stepper button:hover { background: var(--line); }
+.stepper input { width: 52px; height: 100%; border: 0; background: transparent; text-align: center; font-family: var(--font-mono); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+.stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.stepper .pre { color: var(--muted); font-family: var(--font-mono); }
+.fieldset { display: grid; gap: 4px; }
+.lbl { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+.switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; font-weight: 500; user-select: none; }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch .track { width: 38px; height: 22px; border-radius: 11px; background: var(--line); position: relative; transition: background .2s; flex: 0 0 auto; }
+.switch .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 2px rgb(0 0 0 / .25); transition: transform .2s; }
+.switch input:checked + .track { background: var(--accent); }
+.switch input:checked + .track::after { transform: translateX(16px); }
+.switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
+kbd { font: 600 11px system-ui, -apple-system, "Segoe UI", sans-serif; border: 1px solid currentColor; border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; opacity: .7; }
+@media (hover: none) { kbd { display: none; } }
+nav.views .short { display: none; }
+
+/* ---------- Learn (tutorial) ---------- */
+.tut { max-width: 820px; width: 100%; margin: 0 auto; display: grid; gap: 18px; padding: 22px 26px 22px; }
+.tut-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.dots { display: flex; gap: 6px; }
+.dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.dots span.on { background: var(--accent); width: 22px; border-radius: 4px; }
+.dots span.seen { background: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.tut-count { font-size: 13px; color: var(--muted); }
+.tut-top .linkbtn { margin-left: auto; }
+.tut-body { display: grid; gap: 14px; min-height: 330px; align-content: start; }
+.tut-body h2 { font-size: 27px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; margin: 0; text-wrap: balance; }
+.tut-body p { margin: 0; max-width: 66ch; }
+.lead { font-size: 17px; }
+.tut-nav { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding-top: 16px; }
+.scene { display: grid; grid-template-columns: 1fr auto 1fr; gap: 18px; align-items: center; background: var(--field); border-radius: 12px; padding: 20px; }
+.crowd { display: grid; gap: 10px; justify-items: center; }
+.crowd-label { font-weight: 600; font-size: 14px; }
+.crowd.buy .crowd-label { color: var(--bid); } .crowd.sell .crowd-label { color: var(--ask); }
+.avs { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.person { display: grid; justify-items: center; gap: 3px; font-size: 13px; color: var(--muted); }
+.av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; color: var(--surface); flex: 0 0 auto; }
+.buy .av, .av.buy { background: var(--bid); } .sell .av, .av.sell { background: var(--ask); }
+.crate { display: grid; justify-items: center; gap: 4px; font-size: 12.5px; color: var(--muted); text-align: center; }
+.quiz { background: var(--field); border-radius: 12px; padding: 16px 18px; display: grid; gap: 12px; }
+.quiz .q { font-weight: 600; }
+.choices { display: flex; gap: 10px; flex-wrap: wrap; }
+.pick { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 10px; align-items: center; text-align: left; border: 1.5px solid var(--line); background: var(--surface); border-radius: 12px; padding: 10px 16px 10px 10px; cursor: pointer; min-width: 140px; transition: border-color .2s, opacity .2s, transform .2s; }
+.pick .av { grid-row: span 2; }
+.pick .nm { font-weight: 600; font-size: 14.5px; }
+.pick .pr { font: 600 18px var(--font-mono); }
+.pick.buy .pr { color: var(--bid); } .pick.sell .pr { color: var(--ask); }
+.pick:hover { border-color: var(--muted); }
+.pick.right { border-color: var(--bid); box-shadow: 0 0 0 3px var(--bid-soft); }
+.pick.sell.right { border-color: var(--ask); box-shadow: 0 0 0 3px var(--ask-soft); }
+.pick.faded { opacity: .45; }
+.pick.wrong { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.feedback { min-height: 24px; font-weight: 500; }
+.feedback.ok { color: var(--bid); } .feedback.no { color: var(--ask); }
+.book { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: start; }
+.bk-col { display: grid; gap: 6px; }
+.bk-head { font-size: 13px; font-weight: 600; padding: 0 4px; }
+.bk-col.bids .bk-head { color: var(--bid); } .bk-col.asks .bk-head { color: var(--ask); }
+.bk-row { display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; transition: background .3s, border-color .3s, opacity .3s; }
+.bk-row .av { width: 28px; height: 28px; font-size: 12.5px; }
+.bk-row .nm { font-weight: 600; font-size: 14.5px; }
+.bk-row .qt { font-size: 12.5px; color: var(--muted); }
+.bk-row .pr { font: 600 16px var(--font-mono); }
+.bids .bk-row .pr { color: var(--bid); } .asks .bk-row .pr { color: var(--ask); }
+.bk-row.best { border-color: currentColor; }
+.bids .bk-row.best { border-color: var(--bid); background: var(--bid-soft); }
+.asks .bk-row.best { border-color: var(--ask); background: var(--ask-soft); }
+.bk-row.fresh { box-shadow: 0 0 0 3px var(--hl-soft); border-color: var(--hl); }
+.bk-row.gone { opacity: .35; text-decoration: line-through; }
+.bk-row.matching { box-shadow: 0 0 0 3px var(--hl-soft); border-color: var(--hl); }
+.bk-empty { color: var(--muted); font-size: 13.5px; padding: 8px 4px; }
+.bk-mid { display: grid; justify-items: center; gap: 2px; padding-top: 34px; min-width: 64px; }
+.bk-mid .sp-l { font-size: 12px; color: var(--muted); }
+.bk-mid .sp-v { font: 600 17px var(--font-mono); }
+.bk-mid .sp-v.cross { color: var(--hl); }
+.try { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.callout { background: var(--field); border-radius: 12px; padding: 12px 16px; border-left: 4px solid var(--line); }
+.callout.trade { border-left-color: var(--hl); background: var(--hl-soft); }
+.callout.wait { border-left-color: var(--accent); }
+.log { margin: 0; padding-left: 22px; display: grid; gap: 6px; min-height: 30px; }
+.log li { animation: rise .35s ease-out; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+.note { color: var(--muted); font-size: 14.5px; }
+.why { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.why .mini { background: var(--field); border-radius: 12px; padding: 12px 12px 6px; }
+.why .mini h4 { margin: 0 0 2px; font-size: 14px; }
+.why .mini.bids h4 { color: var(--bid); } .why .mini.asks h4 { color: var(--ask); }
+.why ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.cta { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* ---------- Heap trees (shared) ---------- */
+.heap.bids, .mini.bids { --side: var(--bid); --side-soft: var(--bid-soft); }
+.heap.asks, .mini.asks { --side: var(--ask); --side-soft: var(--ask-soft); }
+.tree { width: 100%; height: auto; display: block; overflow: visible; }
+.tree .edges line { stroke: var(--line); stroke-width: 2; }
+.tree .root-label { font: 600 10.5px var(--font-mono); letter-spacing: .12em; fill: var(--side); text-anchor: middle; }
+.node { transition: transform var(--dur) ease; }
+.node .inner { transform-box: fill-box; transform-origin: center; transition: opacity var(--dur) ease, transform var(--dur) ease; }
+.node circle { fill: var(--surface); stroke: var(--side); stroke-width: 2; transition: fill .2s, stroke .2s, stroke-width .2s; }
+.node text { text-anchor: middle; fill: var(--ink); font-family: var(--font-mono); }
+.node .px { font-size: 13.5px; font-weight: 600; }
+.node .qy { font-size: 9.5px; fill: var(--muted); }
+.node.root circle { fill: var(--side-soft); stroke-width: 3; }
+.node.new circle { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 5 3; }
+.node.cmp circle { stroke: var(--hl); stroke-width: 4; }
+.node.cur circle { fill: var(--hl-soft); stroke: var(--hl); stroke-width: 4; }
+.node.swap circle { fill: var(--hl-soft); stroke: var(--hl); stroke-width: 4; }
+.node.ok circle, .node.best circle { stroke-width: 4; }
+.node.match circle { fill: var(--side); stroke: var(--side); }
+.node.match text { fill: var(--surface); }
+.node.dim .inner { opacity: .4; }
+.node.enter .inner { animation: pop .35s ease-out; }
+.node.leaving .inner { opacity: 0; transform: translateY(-16px) scale(.55); }
+@keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* ---------- Watch (explore) ---------- */
+.order-bar { display: grid; gap: 10px; }
+.ob-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; }
+.ob-fields .spacer { flex: 1; }
+.hint { margin: 0; font-size: 13.5px; color: var(--muted); }
+.hint .warn { color: var(--hl); font-weight: 600; }
+.player { display: grid; gap: 12px; border-left: 4px solid var(--accent); }
+.player.bids { border-left-color: var(--bid); } .player.asks { border-left-color: var(--ask); }
+.player-text { display: flex; gap: 12px; align-items: flex-start; min-height: 56px; }
+.chip { flex: 0 0 auto; font: 600 12px var(--font-mono); padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; margin-top: 2px; }
+.chip.bids { background: var(--bid-soft); color: var(--bid); } .chip.asks { background: var(--ask-soft); color: var(--ask); }
+#narrText { margin: 0; font-size: 16.5px; max-width: 80ch; }
+.player-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.stepcount { font: 500 13px var(--font-mono); color: var(--muted); }
+.player-bar .spacer { flex: 1; }
+.heaps { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.heap-head { display: flex; align-items: baseline; gap: 8px 10px; flex-wrap: wrap; }
+.heap-head h2 { margin: 0; font-size: 17px; font-weight: 600; color: var(--side); }
+.heap-head .note2 { font-size: 13.5px; color: var(--muted); }
+.heap-head .count { margin-left: auto; font: 12.5px var(--font-mono); color: var(--muted); }
+.heap .tree { margin: 8px 0 2px; }
+.more-note { font-size: 12.5px; color: var(--muted); text-align: center; min-height: 18px; }
+.arr-label { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; font-size: 12.5px; color: var(--muted); margin: 2px 0 6px; }
+.arr-label code { font: 11.5px var(--font-mono); }
+.array { position: relative; display: flex; gap: 4px; overflow-x: auto; padding-bottom: 6px; scroll-behavior: smooth; }
+.cell { flex: 0 0 auto; min-width: 44px; border: 1px solid var(--line); border-radius: 7px; padding: 2px 6px 3px; display: grid; justify-items: center; font-family: var(--font-mono); background: var(--surface); font-variant-numeric: tabular-nums; }
+.cell .ix { font-size: 10px; color: var(--muted); }
+.cell .cp { font-size: 13px; font-weight: 600; }
+.cell .cq { font-size: 10px; color: var(--muted); }
+.cell.root { border-color: var(--side); background: var(--side-soft); }
+.cell.new { border-color: var(--accent); border-style: dashed; }
+.cell.cmp { border-color: var(--hl); box-shadow: inset 0 0 0 1.5px var(--hl); }
+.cell.ok, .cell.best { border-color: var(--side); box-shadow: inset 0 0 0 1.5px var(--side); }
+.cell.swap { border-color: var(--hl); background: var(--hl-soft); box-shadow: inset 0 0 0 1.5px var(--hl); }
+.cell.match { background: var(--side); color: var(--surface); border-color: var(--side); }
+.cell.match .ix, .cell.match .cq { color: var(--surface); }
+.cell.dim { opacity: .45; }
+.empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+details.more { padding: 0; }
+details.more > summary { list-style: none; cursor: pointer; padding: 14px 20px; font-weight: 600; display: flex; justify-content: space-between; gap: 10px; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary .muted { color: var(--muted); font-weight: 400; font-size: 14px; }
+details.more > summary::after { content: "Show"; color: var(--accent); font-size: 14px; }
+details.more[open] > summary::after { content: "Hide"; }
+.more-body { padding: 0 20px 18px; }
+.tablist { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 14px; overflow-x: auto; }
+.tablist button { border: 0; background: none; padding: 8px 12px 10px; font-weight: 600; font-size: 14.5px; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.tablist button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+pre.code { margin: 0; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.65; overflow-x: auto; }
+pre.code .l { display: block; padding-right: 8px; border-left: 3px solid transparent; white-space: pre; border-radius: 0 4px 4px 0; }
+pre.code .l .no { display: inline-block; width: 30px; text-align: right; margin-right: 14px; color: var(--muted); opacity: .6; }
+pre.code .l.on { background: var(--hl-soft); border-left-color: var(--hl); }
+pre.code .kw { color: var(--accent); font-weight: 500; }
+pre.code .com { color: var(--muted); font-style: italic; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.two.code-two { grid-template-columns: minmax(0, 1fr) 240px; }
+.aside { font-size: 14px; color: var(--muted); display: grid; gap: 10px; }
+.aside p { margin: 0; }
+.aside code { font-family: var(--font-mono); font-size: 12.5px; color: var(--ink); }
+.bar-row { display: flex; justify-content: space-between; font-size: 14px; margin-top: 10px; }
+.bar-row .num { font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+.bar { height: 12px; border-radius: 6px; background: var(--field); overflow: hidden; margin-top: 5px; border: 1px solid var(--line); }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 6px; transition: width .4s ease; }
+.bar.list i { background: var(--muted); }
+.ratio { font-weight: 600; font-size: 15px; margin: 14px 0 0; }
+.small-p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+#chart { width: 100%; height: 120px; display: block; }
+#chart .grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 3; }
+#chart .area { fill: var(--accent-soft); }
+#chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+#chart .end { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+#chart .lab { font: 10.5px var(--font-mono); fill: var(--muted); text-anchor: end; }
+.tape { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; max-height: 260px; overflow-y: auto; }
+.tape li { display: grid; grid-template-columns: 52px 70px 1fr; gap: 8px; align-items: baseline; padding: 5px 8px; border-radius: 6px; font-size: 13.5px; }
+.tape li:nth-child(odd) { background: var(--field); }
+.tape .tp { font-family: var(--font-mono); font-weight: 600; }
+.tape .tq, .tape .tw { color: var(--muted); }
+.tape li.you .tw { color: var(--accent); font-weight: 600; }
+.reset-row { display: flex; justify-content: center; }
+
+/* ---------- Play (game) ---------- */
+.game-start, .game-over { max-width: 720px; width: 100%; margin: 0 auto; display: grid; gap: 16px; padding: 26px 28px; }
+.game-start h2, .game-over h2 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+.game-start p, .game-over p { margin: 0; }
+.rules { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; counter-reset: r; }
+.rules li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; counter-increment: r; }
+.rules li::before { content: counter(r); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 600 13px var(--font-mono); background: var(--accent-soft); color: var(--accent); }
+.start-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
+.best { color: var(--muted); font-size: 14px; }
+.board { display: grid; gap: 12px; }
+.hud { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; padding: 12px 18px; }
+.stat { display: grid; }
+.stat .k { font-size: 12px; color: var(--muted); }
+.stat .v { font: 600 20px var(--font-mono); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.stat .v.mult { color: var(--accent); }
+.hearts { display: flex; gap: 3px; }
+.hearts svg { display: block; }
+.hearts .full { fill: var(--ask); } .hearts .empty-h { fill: none; stroke: var(--muted); stroke-width: 1.5; opacity: .5; }
+.hud .spacer { flex: 1; }
+.lvl-toast { font-weight: 600; color: var(--accent); animation: rise .4s ease-out; }
+.ticket { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
+.ticket .tk-l { font-size: 13px; color: var(--muted); }
+.ticket .tk-v { font-weight: 600; font-size: 16px; }
+.ticket .tk-v .px { font-family: var(--font-mono); }
+.game-heaps .heap { transition: opacity .25s; }
+.game-heaps .heap.idle { opacity: .55; }
+.game-heaps .heap.active { box-shadow: 0 0 0 2px var(--side); border-color: var(--side); }
+.prompt { position: sticky; bottom: 12px; z-index: 5; display: grid; gap: 12px; box-shadow: 0 10px 30px rgb(0 0 0 / .10); }
+.timer { height: 6px; border-radius: 3px; background: var(--field); overflow: hidden; }
+.timer i { display: block; height: 100%; width: 100%; background: var(--accent); border-radius: 3px; }
+.timer.low i { background: var(--ask); }
+.pq { margin: 0; font-size: 17px; font-weight: 500; min-height: 27px; }
+.pq.info { color: var(--muted); font-weight: 400; }
+.pbtns { display: flex; flex-wrap: wrap; gap: 10px; }
+.pbtns .btn { height: 48px; font-size: 15.5px; }
+.pbtns .btn kbd { margin-right: 2px; }
+.pfb { border-radius: 10px; padding: 12px 14px; display: grid; gap: 10px; background: var(--ask-soft); border: 1px solid color-mix(in srgb, var(--ask) 40%, transparent); }
+.pfb p { margin: 0; }
+.pfb .t { font-weight: 700; color: var(--ask); }
+.pop-score { position: absolute; right: 22px; top: 14px; font: 700 20px var(--font-mono); color: var(--bid); animation: floatup .8s ease-out forwards; pointer-events: none; }
+@keyframes floatup { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-26px); } }
+.go-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.go-stats .stat { background: var(--field); border-radius: 10px; padding: 10px 12px; }
+.newbest { color: var(--bid); font-weight: 600; }
+footer { color: var(--muted); font-size: 13px; max-width: 92ch; }
+
+@media (max-width: 860px) {
+  .heaps, .two, .two.code-two, .why { grid-template-columns: 1fr; }
+  header.top { flex-direction: column; align-items: stretch; }
+  nav.views a { padding: 7px 10px 7px 6px; font-size: 14px; }
+}
+@media (max-width: 600px) {
+  .app { padding: 16px 12px 32px; }
+  nav.views .long { display: none; }
+  nav.views .short { display: inline; }
+  nav.views a { flex: 1; justify-content: center; }
+  .tut { padding: 18px 16px; }
+  .tut-body h2 { font-size: 23px; }
+  .scene { grid-template-columns: 1fr; }
+  .book { grid-template-columns: 1fr 1fr; }
+  .bk-mid { grid-column: 1 / -1; grid-row: 1; padding-top: 0; display: flex; justify-content: center; gap: 8px; align-items: baseline; }
+  .bk-row { grid-template-columns: auto 1fr auto; padding: 6px 8px; }
+  .bk-row .qt { display: none; }
+  .pick { min-width: 0; flex: 1 1 120px; }
+  .go-stats { grid-template-columns: 1fr 1fr; }
+  .ob-fields .btn.buy, .ob-fields .btn.sell { flex: 1 1 100%; }
+  .pbtns .btn { flex: 1 1 140px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .node, .node .inner, .bar i, .switch .track, .switch .track::after, .bk-row { transition: none !important; }
+  .node.enter .inner, .log li, .pick.wrong, .pop-score, .lvl-toast { animation: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><line x1="18" y1="9" x2="9" y2="26" stroke="var(--line)" stroke-width="2.5"/><line x1="18" y1="9" x2="27" y2="26" stroke="var(--line)" stroke-width="2.5"/><circle cx="18" cy="9" r="6.5" fill="var(--bid)"/><circle cx="9" cy="27" r="5.5" fill="var(--surface)" stroke="var(--bid)" stroke-width="2"/><circle cx="27" cy="27" r="5.5" fill="var(--surface)" stroke="var(--ask)" stroke-width="2"/></svg>
+      <div><h1>Heap Exchange</h1><p class="tagline">How a market matches buyers and sellers, and the heaps that make it fast</p></div>
+    </div>
+    <nav class="views" aria-label="Sections">
+      <a href="#learn" data-view="learn"><span class="n">1</span><span class="long">How markets work</span><span class="short">Learn</span></a>
+      <a href="#watch" data-view="watch"><span class="n">2</span><span class="long">Watch the heaps</span><span class="short">Watch</span></a>
+      <a href="#play" data-view="play"><span class="n">3</span>Play</a>
+    </nav>
+  </header>
+
+  <!-- ============ LEARN ============ -->
+  <section class="view" id="view-learn" aria-label="How markets work">
+    <div class="card tut">
+      <div class="tut-top">
+        <div class="dots" id="tutDots" aria-hidden="true"></div>
+        <span class="tut-count" id="tutCount"></span>
+        <a class="linkbtn" href="#watch">Skip the tutorial →</a>
+      </div>
+      <div class="tut-body" id="tutBody" aria-live="polite"></div>
+      <div class="tut-nav">
+        <button class="btn ghost" id="tutBack">← Back</button>
+        <button class="btn primary" id="tutNext">Next →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ WATCH ============ -->
+  <section class="view" id="view-watch" aria-label="Watch the heaps" hidden>
+    <div class="card order-bar">
+      <div class="ob-fields">
+        <div class="fieldset">
+          <span class="lbl">I want to</span>
+          <div class="seg side" role="group" aria-label="Order side">
+            <button class="buy" id="sideBuy" aria-pressed="true">Buy</button>
+            <button class="sell" id="sideSell" aria-pressed="false">Sell</button>
+          </div>
+        </div>
+        <div class="fieldset">
+          <label class="lbl" for="price">Price per crate</label>
+          <div class="stepper">
+            <button id="pxDown" aria-label="Lower price by $1">−</button>
+            <span class="pre" aria-hidden="true">$</span>
+            <input id="price" type="number" min="1" max="99" step="1" value="21" inputmode="numeric">
+            <button id="pxUp" aria-label="Raise price by $1">+</button>
+          </div>
+        </div>
+        <div class="fieldset">
+          <label class="lbl" for="qty">Crates</label>
+          <div class="stepper">
+            <button id="qDown" aria-label="One fewer crate">−</button>
+            <input id="qty" type="number" min="1" max="20" step="1" value="1" inputmode="numeric">
+            <button id="qUp" aria-label="One more crate">+</button>
+          </div>
+        </div>
+        <button class="btn buy" id="placeBtn">Place buy order</button>
+        <span class="spacer"></span>
+        <button class="btn ghost" id="randomBtn">Random order</button>
+      </div>
+      <p class="hint" id="ticketHint"></p>
+    </div>
+
+    <div class="card player" id="player">
+      <div class="player-text">
+        <span class="chip" id="narrChip">Order book</span>
+        <p id="narrText" aria-live="polite"></p>
+      </div>
+      <div class="player-bar">
+        <span class="stepcount" id="stepCount"></span>
+        <span class="spacer"></span>
+        <label class="switch" for="autoPlay"><input type="checkbox" id="autoPlay"><span class="track"></span>Auto-play</label>
+        <div class="seg speed" role="group" aria-label="Auto-play speed" id="speedSeg" hidden>
+          <button data-ms="2600" aria-pressed="false">Slow</button>
+          <button data-ms="1600" aria-pressed="true">Normal</button>
+          <button data-ms="800" aria-pressed="false">Fast</button>
+        </div>
+        <button class="btn ghost" id="skipBtn" disabled>Skip to end</button>
+        <button class="btn primary" id="nextBtn" disabled>Next step <kbd>→</kbd></button>
+      </div>
+    </div>
+
+    <div class="heaps">
+      <section class="card heap bids" aria-label="Buyers' heap">
+        <div class="heap-head"><h2>Buyers · bids</h2><span class="note2">max-heap: highest price on top</span><span class="count" id="bidsCount"></span></div>
+        <svg class="tree" id="bidsTree" viewBox="0 0 480 240" role="img" aria-label="Bids heap drawn as a tree">
+          <text class="root-label" x="240" y="13">BEST BID</text><g class="edges"></g><g class="nodes"></g>
+        </svg>
+        <div class="more-note" id="bidsMore"></div>
+        <div class="arr-label"><span>The same heap as an array</span><code>children of i → 2i+1, 2i+2</code></div>
+        <div class="array" id="bidsArray"></div>
+      </section>
+      <section class="card heap asks" aria-label="Sellers' heap">
+        <div class="heap-head"><h2>Sellers · asks</h2><span class="note2">min-heap: lowest price on top</span><span class="count" id="asksCount"></span></div>
+        <svg class="tree" id="asksTree" viewBox="0 0 480 240" role="img" aria-label="Asks heap drawn as a tree">
+          <text class="root-label" x="240" y="13">BEST ASK</text><g class="edges"></g><g class="nodes"></g>
+        </svg>
+        <div class="more-note" id="asksMore"></div>
+        <div class="arr-label"><span>The same heap as an array</span><code>parent of i → (i−1)/2</code></div>
+        <div class="array" id="asksArray"></div>
+      </section>
+    </div>
+
+    <details class="card more" id="moreBox">
+      <summary><span>More details <span class="muted">· the Java code, heap vs. list, trade history</span></span></summary>
+      <div class="more-body">
+        <div class="tablist" role="tablist" aria-label="More details">
+          <button role="tab" id="tabCode" aria-selected="true" aria-controls="panelCode">The code</button>
+          <button role="tab" id="tabRace" aria-selected="false" aria-controls="panelRace" tabindex="-1">Heap vs. list</button>
+          <button role="tab" id="tabTrades" aria-selected="false" aria-controls="panelTrades" tabindex="-1">Trade history</button>
+        </div>
+        <div role="tabpanel" id="panelCode" aria-labelledby="tabCode">
+          <div class="two code-two">
+            <pre class="code" id="code"></pre>
+            <div class="aside">
+              <p>The highlighted line is the one running in the current step.</p>
+              <p><code>better(a, b)</code> decides who belongs closer to the top. For bids the higher price wins; for asks the lower price wins. At the same price, whoever arrived first wins.</p>
+              <p>A trade happens at the price of the order that was already waiting.</p>
+            </div>
+          </div>
+        </div>
+        <div role="tabpanel" id="panelRace" aria-labelledby="tabRace" hidden>
+          <div class="two">
+            <div>
+              <p class="small-p">Imagine a second exchange that keeps the same orders in a plain, unsorted list. To find the best price it has to look at every order. The heap just reads index 0, and adding an order costs only a few comparisons.</p>
+              <div class="bar-row"><span>Heap exchange</span><span class="num" id="wHeap">0</span></div>
+              <div class="bar"><i id="barHeap"></i></div>
+              <div class="bar-row"><span>Unsorted-list exchange</span><span class="num" id="wList">0</span></div>
+              <div class="bar list"><i id="barList"></i></div>
+              <p class="ratio" id="ratio"></p>
+            </div>
+            <div>
+              <p class="small-p">The gap grows with the size of the book. Add a big batch of orders, then place a few more and watch the counters.</p>
+              <button class="btn secondary" id="floodBtn">Add 400 orders to the book</button>
+              <p class="small-p" id="bookSize" style="margin-top:12px"></p>
+            </div>
+          </div>
+        </div>
+        <div role="tabpanel" id="panelTrades" aria-labelledby="tabTrades" hidden>
+          <div class="two">
+            <div><span class="lbl">Last 40 trade prices</span><svg id="chart" role="img" aria-label="Recent trade prices"></svg></div>
+            <ol class="tape" id="tape"></ol>
+          </div>
+        </div>
+      </div>
+    </details>
+    <div class="reset-row"><button class="linkbtn" id="resetBtn">Reset the order book</button></div>
+  </section>
+
+  <!-- ============ PLAY ============ -->
+  <section class="view" id="view-play" aria-label="Play" hidden>
+    <div class="card game-start" id="gameStart">
+      <h2>Run the exchange</h2>
+      <p class="lead">The exchange&rsquo;s computer just crashed. Orders are still pouring in, and you have to keep both heaps in order by hand.</p>
+      <ol class="rules">
+        <li><span><b>New orders land at the bottom of a heap.</b> Swap them up until they&rsquo;re in the right place.</span></li>
+        <li><span><b>Check the two roots.</b> Decide whether the best bid and best ask make a trade.</span></li>
+        <li><span><b>Repair after a trade.</b> The last order jumps to the root; swap it down with the better child until the heap is fixed.</span></li>
+      </ol>
+      <p>Every right call scores points, and a streak multiplies them. Three mistakes and the market closes. Each level gives you less time per move.</p>
+      <div class="start-row">
+        <button class="btn primary big" id="startGame">Open the market</button>
+        <label class="switch" for="relaxed"><input type="checkbox" id="relaxed"><span class="track"></span>Relaxed mode (no timer)</label>
+      </div>
+      <p class="best" id="bestScore"></p>
+    </div>
+
+    <div class="board" id="gameBoard" hidden>
+      <div class="card hud">
+        <div class="stat"><span class="k">Score</span><span class="v" id="gScore">0</span></div>
+        <div class="stat"><span class="k">Streak</span><span class="v mult" id="gStreak">0 · ×1</span></div>
+        <div class="stat"><span class="k">Level</span><span class="v" id="gLevel">1</span></div>
+        <div class="stat"><span class="k">Orders</span><span class="v" id="gOrders">0</span></div>
+        <span class="spacer"></span>
+        <span id="gToast"></span>
+        <div class="hearts" id="gHearts" aria-label="Lives"></div>
+      </div>
+      <div class="card ticket"><span class="tk-l">Now handling</span><span class="tk-v" id="gTicket">–</span></div>
+      <div class="heaps game-heaps">
+        <section class="card heap bids" id="gBidsCard" aria-label="Buyers' heap">
+          <div class="heap-head"><h2>Buyers · bids</h2><span class="note2">max-heap: highest on top</span></div>
+          <svg class="tree" id="gBidsTree" viewBox="0 0 480 240" role="img" aria-label="Bids heap">
+            <text class="root-label" x="240" y="13">BEST BID</text><g class="edges"></g><g class="nodes"></g>
+          </svg>
+        </section>
+        <section class="card heap asks" id="gAsksCard" aria-label="Sellers' heap">
+          <div class="heap-head"><h2>Sellers · asks</h2><span class="note2">min-heap: lowest on top</span></div>
+          <svg class="tree" id="gAsksTree" viewBox="0 0 480 240" role="img" aria-label="Asks heap">
+            <text class="root-label" x="240" y="13">BEST ASK</text><g class="edges"></g><g class="nodes"></g>
+          </svg>
+        </section>
+      </div>
+      <div class="card prompt" id="prompt" style="position:sticky">
+        <div class="timer" id="timer"><i id="timerBar"></i></div>
+        <p class="pq" id="pq"></p>
+        <div class="pbtns" id="pbtns"></div>
+        <div class="pfb" id="pfb" hidden></div>
+      </div>
+    </div>
+
+    <div class="card game-over" id="gameOver" hidden>
+      <h2>The market is closed</h2>
+      <p id="goLine"></p>
+      <div class="go-stats">
+        <div class="stat"><span class="k">Score</span><span class="v" id="goScore"></span></div>
+        <div class="stat"><span class="k">Orders handled</span><span class="v" id="goOrders"></span></div>
+        <div class="stat"><span class="k">Right calls</span><span class="v" id="goAcc"></span></div>
+        <div class="stat"><span class="k">Best streak</span><span class="v" id="goStreak"></span></div>
+      </div>
+      <div class="start-row"><button class="btn primary big" id="againBtn">Play again</button><a class="linkbtn" href="#watch">Back to Watch the heaps</a></div>
+    </div>
+  </section>
+
+  <footer>Prototype for CSCI-UA 102 Data Structures. Real exchanges usually keep each price level in a balanced tree with a first-come queue at each price; this model uses two binary heaps with arrival time as the tiebreaker.</footer>
+</div>
+
+<script>
+(() => {
+'use strict';
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const P = v => `<b>$${v}</b>`;
+const crates = q => `${q} crate${q === 1 ? '' : 's'}`;
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } }
+};
+let currentView = 'learn';
+
+/* =========================================================
+   Shared heap tree renderer
+   ========================================================= */
+function pos(i) {
+  const lv = Math.floor(Math.log2(i + 1)), p = i - (2 ** lv - 1);
+  return { x: (p + 0.5) * 480 / 2 ** lv, y: 44 + lv * 56 };
+}
+class HeapView {
+  constructor(svg, opts = {}) {
+    this.edges = svg.querySelector('.edges');
+    this.nodesG = svg.querySelector('.nodes');
+    this.map = new Map();
+    this.showQty = opts.showQty !== false;
+    this.arr = opts.arr || null;
+    this.more = opts.more || null;
+    this.count = opts.count || null;
+  }
+  clear() { this.map.clear(); this.nodesG.innerHTML = ''; }
+  render(items, hl = {}) {
+    const vis = Math.min(items.length, 15);
+    let e = '';
+    for (let i = 1; i < vis; i++) {
+      const a = pos((i - 1) >> 1), b = pos(i);
+      e += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;
+    }
+    this.edges.innerHTML = e;
+    const seen = new Set();
+    for (let i = 0; i < vis; i++) {
+      const o = items[i];
+      seen.add(o.id);
+      const { x, y } = pos(i);
+      let g = this.map.get(o.id), fresh = false;
+      if (!g) {
+        g = document.createElementNS(NS, 'g');
+        g.innerHTML = `<g class="inner"><circle r="22"></circle><text class="px" y="${this.showQty ? 2 : 5}"></text>${this.showQty ? '<text class="qy" y="14"></text>' : ''}</g>`;
+        g.style.transform = `translate(${x}px, ${y}px)`;
+        this.nodesG.appendChild(g);
+        this.map.set(o.id, g);
+        fresh = true;
+      }
+      g.style.transform = `translate(${x}px, ${y}px)`;
+      g.querySelector('.px').textContent = '$' + o.price;
+      if (this.showQty) g.querySelector('.qy').textContent = '×' + o.qty;
+      g.setAttribute('class', 'node' + (i === 0 ? ' root' : '') + (hl[i] ? ' ' + hl[i] : '') + (fresh && !reduceMotion ? ' enter' : ''));
+    }
+    for (const [id, g] of this.map) {
+      if (!seen.has(id)) {
+        this.map.delete(id);
+        g.setAttribute('class', 'node leaving');
+        setTimeout(() => g.remove(), 450);
+      }
+    }
+    if (this.more) this.more.textContent = items.length > 15 ? `+${items.length - 15} more order${items.length - 15 === 1 ? '' : 's'} further down (scroll the array)` : '';
+    if (this.count) this.count.textContent = `${items.length} order${items.length === 1 ? '' : 's'}`;
+    if (this.arr) {
+      const a = this.arr;
+      a.innerHTML = items.length
+        ? items.map((o, i) => `<div class="cell${i === 0 ? ' root' : ''}${hl[i] ? ' ' + hl[i] : ''}"><span class="ix">${i}</span><span class="cp">$${o.price}</span><span class="cq">×${o.qty}</span></div>`).join('')
+        : '<div class="empty">Empty</div>';
+      const hc = a.querySelector('.cmp, .swap, .new, .ok');
+      if (hc) {
+        const L = hc.offsetLeft;
+        if (L < a.scrollLeft || L + hc.offsetWidth > a.scrollLeft + a.clientWidth) a.scrollLeft = L - a.clientWidth / 2;
+      } else if (hl[0]) a.scrollLeft = 0;
+    }
+  }
+}
+
+/* =========================================================
+   1. LEARN: the apple-market tutorial
+   ========================================================= */
+const CRATE = '<svg width="64" height="54" viewBox="0 0 64 54" aria-hidden="true"><circle cx="20" cy="17" r="9" fill="var(--ask)"/><circle cx="34" cy="14" r="9" fill="color-mix(in srgb, var(--ask) 80%, var(--hl))"/><circle cx="47" cy="18" r="8.5" fill="var(--ask)"/><path d="M34 5 q2 -4 5 -4" stroke="var(--bid)" stroke-width="2" fill="none"/><rect x="6" y="22" width="52" height="28" rx="4" fill="color-mix(in srgb, var(--hl) 55%, var(--surface))" stroke="color-mix(in srgb, var(--hl) 70%, var(--ink))" stroke-width="1.5"/><line x1="6" y1="31" x2="58" y2="31" stroke="color-mix(in srgb, var(--hl) 70%, var(--ink))" stroke-width="1.2"/><line x1="6" y1="40" x2="58" y2="40" stroke="color-mix(in srgb, var(--hl) 70%, var(--ink))" stroke-width="1.2"/></svg>';
+const person = (name, side) => `<span class="person ${side}"><span class="av">${name[0]}</span>${name}</span>`;
+const pick = (name, price, side) => `<button class="pick ${side}" data-name="${name}"><span class="av">${name[0]}</span><span class="nm">${name}</span><span class="pr">$${price}</span></button>`;
+
+function bookHTML(bids, asks, extra = {}) {
+  const sb = [...bids].sort((a, b) => b.p - a.p || a.t - b.t);
+  const sa = [...asks].sort((a, b) => a.p - b.p || a.t - b.t);
+  const row = (o, best) => `<div class="bk-row${best ? ' best' : ''}${o.cls ? ' ' + o.cls : ''}"><span class="av ${o.side}">${o.name[0]}</span><span class="nm">${o.name}</span><span class="qt">${crates(o.q)}</span><span class="pr">$${o.p}</span></div>`;
+  const col = (list, side, title) => {
+    const bi = list.findIndex(o => !(o.cls || '').includes('gone'));
+    return `<div class="bk-col ${side}"><div class="bk-head">${title}</div>${list.length ? list.map((o, i) => row({ ...o, side: side === 'bids' ? 'buy' : 'sell' }, i === bi)).join('') : '<div class="bk-empty">No orders</div>'}</div>`;
+  };
+  const bb = sb.find(o => !(o.cls || '').includes('gone')), ba = sa.find(o => !(o.cls || '').includes('gone'));
+  const spread = bb && ba ? ba.p - bb.p : null;
+  const mid = `<div class="bk-mid"><span class="sp-l">spread</span><span class="sp-v${spread !== null && spread <= 0 ? ' cross' : ''}">${spread === null ? '–' : spread <= 0 ? 'trade!' : '$' + spread}</span></div>`;
+  return `<div class="book">${col(sb, 'bids', extra.bidTitle || 'Buyers · bids')}${mid}${col(sa, 'asks', extra.askTitle || 'Sellers · asks')}</div>`;
+}
+const BASE_BIDS = () => [{ name: 'Ben', p: 20, q: 1, t: 1 }, { name: 'Cai', p: 19, q: 1, t: 2 }, { name: 'Ana', p: 18, q: 1, t: 3 }];
+const BASE_ASKS = () => [{ name: 'Eli', p: 21, q: 1, t: 4 }, { name: 'Fay', p: 22, q: 1, t: 5 }, { name: 'Dee', p: 23, q: 1, t: 6 }];
+
+function quizMount(el, correctName, okText, noText) {
+  const fb = el.querySelector('.feedback');
+  el.querySelectorAll('.pick').forEach(b => b.addEventListener('click', () => {
+    const right = b.dataset.name === correctName;
+    if (right) {
+      el.querySelectorAll('.pick').forEach(x => { x.classList.toggle('right', x === b); x.classList.toggle('faded', x !== b); });
+      fb.className = 'feedback ok'; fb.innerHTML = okText;
+    } else {
+      b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong');
+      fb.className = 'feedback no'; fb.innerHTML = noText(b.dataset.name);
+    }
+  }));
+}
+
+const TUT = [
+  () => ({
+    title: 'Welcome to the apple market',
+    html: `<p class="lead">Picture a busy market where people trade crates of apples. Some people want to buy, others want to sell, and everyone names their own price.</p>
+      <div class="scene">
+        <div class="crowd buy"><span class="crowd-label">Buyers</span><div class="avs">${person('Ana', 'buy')}${person('Ben', 'buy')}${person('Cai', 'buy')}</div></div>
+        <div class="crate">${CRATE}<span>one crate<br>of apples</span></div>
+        <div class="crowd sell"><span class="crowd-label">Sellers</span><div class="avs">${person('Dee', 'sell')}${person('Eli', 'sell')}${person('Fay', 'sell')}</div></div>
+      </div>
+      <p>The market&rsquo;s job is to match buyers with sellers, fairly and fast. A stock exchange works exactly the same way, just with shares of a company instead of apples.</p>`
+  }),
+  () => ({
+    title: 'Buyers post bids',
+    html: `<p class="lead">A buyer posts a <b class="bidc">bid</b>: the <b>most</b> they&rsquo;ll pay for a crate. &ldquo;Ben bids $20&rdquo; means Ben will buy a crate for $20 or less.</p>
+      <div class="quiz" id="quiz">
+        <p class="q">A seller wants to sell one crate right now. Who should they sell to?</p>
+        <div class="choices">${pick('Ana', 18, 'buy')}${pick('Ben', 20, 'buy')}${pick('Cai', 19, 'buy')}</div>
+        <p class="feedback" aria-live="polite">Tap a buyer.</p>
+      </div>`,
+    mount: el => quizMount(el.querySelector('#quiz'), 'Ben',
+      'Right. Ben pays the most, so a seller wants Ben. <b>The highest bid is the best bid.</b>',
+      n => `${n} pays less than Ben would. Which buyer pays the most?`)
+  }),
+  () => ({
+    title: 'Sellers post asks',
+    html: `<p class="lead">A seller posts an <b class="askc">ask</b>: the <b>least</b> they&rsquo;ll accept for a crate. &ldquo;Eli asks $21&rdquo; means Eli will sell a crate for $21 or more.</p>
+      <div class="quiz" id="quiz">
+        <p class="q">You want to buy one crate. Who do you buy from?</p>
+        <div class="choices">${pick('Dee', 23, 'sell')}${pick('Eli', 21, 'sell')}${pick('Fay', 22, 'sell')}</div>
+        <p class="feedback" aria-live="polite">Tap a seller.</p>
+      </div>`,
+    mount: el => quizMount(el.querySelector('#quiz'), 'Eli',
+      'Right. Eli is the cheapest, so buyers want Eli. <b>The lowest ask is the best ask.</b>',
+      n => `${n} costs more than Eli. Which seller is cheapest?`)
+  }),
+  () => ({
+    title: 'The order book',
+    html: `<p class="lead">The market keeps every waiting order in an <b>order book</b>. Bids are listed from highest down, asks from lowest up, so the two best prices face each other in the middle.</p>
+      ${bookHTML(BASE_BIDS(), BASE_ASKS())}
+      <p>The best bid is <b class="bidc">$20</b> and the best ask is <b class="askc">$21</b>. The $1 gap between them is called the <b>spread</b>. Nobody&rsquo;s prices overlap yet, so nothing happens: everyone waits.</p>`
+  }),
+  () => ({
+    title: 'Making a trade',
+    html: `<p class="lead">Gus wants one crate. Pick the most he&rsquo;ll pay and post his bid. A trade happens when a bid is <b>at least</b> the best ask.</p>
+      <div class="try">
+        <div class="stepper"><button id="gDn" aria-label="Lower Gus's bid">−</button><span class="pre">$</span><input id="gusPx" type="number" min="10" max="30" value="19" aria-label="Gus's bid"><button id="gUp" aria-label="Raise Gus's bid">+</button></div>
+        <button class="btn buy" id="gusGo">Post Gus&rsquo;s bid</button>
+        <button class="btn ghost" id="gusReset" hidden>Try another price</button>
+      </div>
+      <div id="gusBook">${bookHTML(BASE_BIDS(), BASE_ASKS())}</div>
+      <div class="callout" id="gusMsg">Try <b>$19</b> first, then something like <b>$24</b>.</div>`,
+    mount: el => {
+      const inp = el.querySelector('#gusPx');
+      const clamp = v => Math.max(10, Math.min(30, v));
+      el.querySelector('#gDn').onclick = () => { inp.value = clamp((+inp.value || 19) - 1); };
+      el.querySelector('#gUp').onclick = () => { inp.value = clamp((+inp.value || 19) + 1); };
+      const go = el.querySelector('#gusGo'), reset = el.querySelector('#gusReset'), msg = el.querySelector('#gusMsg'), bookEl = el.querySelector('#gusBook');
+      go.onclick = () => {
+        const p = clamp(Math.round(+inp.value || 19)); inp.value = p;
+        const bids = BASE_BIDS(), asks = BASE_ASKS();
+        if (p >= 21) {
+          asks[0].cls = 'gone';
+          bookEl.innerHTML = bookHTML(bids, asks);
+          msg.className = 'callout trade';
+          msg.innerHTML = `<b>Trade!</b> Gus buys a crate from Eli for <b>$21</b>. ` +
+            (p > 21 ? `Gus was willing to pay $${p}, but he only pays $21: a trade happens at the price of the order that was already waiting, which was Eli&rsquo;s. ` : '') +
+            `Eli&rsquo;s ask is filled, so it leaves the book, and the new best ask is Fay&rsquo;s $22.`;
+        } else {
+          bids.push({ name: 'Gus', p, q: 1, t: 9, cls: 'fresh' });
+          bookEl.innerHTML = bookHTML(bids, asks);
+          msg.className = 'callout wait';
+          msg.innerHTML = `$${p} is below the best ask of $21, so no seller will take it. Gus&rsquo;s bid <b>waits in the book</b>` +
+            (p > 20 ? ', and it&rsquo;s now the best bid.' : p === 20 ? ' behind Ben, who posted $20 first.' : '.');
+        }
+        go.hidden = true; reset.hidden = false; reset.focus();
+      };
+      reset.onclick = () => {
+        bookEl.innerHTML = bookHTML(BASE_BIDS(), BASE_ASKS());
+        msg.className = 'callout'; msg.innerHTML = 'Pick a price and post again. Anything $21 or higher makes a trade.';
+        go.hidden = false; reset.hidden = true; go.focus();
+      };
+    }
+  }),
+  () => ({
+    title: 'Bigger orders',
+    html: `<p class="lead">Orders can be for more than one crate. Hana wants <b>3 crates</b> and will pay up to <b>$22</b> each.</p>
+      <div class="try"><button class="btn buy" id="hanaGo">Post Hana&rsquo;s bid</button></div>
+      <div id="hanaBook"></div>
+      <ol class="log" id="hanaLog"></ol>
+      <p class="note">One more rule: if two people post the same price, whoever posted first trades first.</p>`,
+    mount: el => {
+      const go = el.querySelector('#hanaGo'), bookEl = el.querySelector('#hanaBook'), log = el.querySelector('#hanaLog');
+      const asks0 = () => [{ name: 'Eli', p: 21, q: 1, t: 4 }, { name: 'Fay', p: 22, q: 2, t: 5 }, { name: 'Dee', p: 23, q: 1, t: 6 }];
+      bookEl.innerHTML = bookHTML(BASE_BIDS(), asks0());
+      let timers = [];
+      const at = (ms, fn) => timers.push(setTimeout(fn, reduceMotion ? ms / 3 : ms));
+      go.onclick = () => {
+        timers.forEach(clearTimeout); timers = [];
+        log.innerHTML = '';
+        go.disabled = true; go.textContent = 'Matching…';
+        const bids = BASE_BIDS(), asks = asks0();
+        const hana = { name: 'Hana', p: 22, q: 3, t: 9, cls: 'fresh' };
+        bids.push(hana);
+        bookEl.innerHTML = bookHTML(bids, asks);
+        const add = h => { const li = document.createElement('li'); li.innerHTML = h; log.appendChild(li); };
+        at(900, () => { asks[0].cls = 'matching'; bookEl.innerHTML = bookHTML(bids, asks); add('Hana&rsquo;s $22 is at least Eli&rsquo;s $21, so they trade <b>1 crate at $21</b>. Hana still wants 2.'); });
+        at(2600, () => { asks[0].cls = 'gone'; hana.q = 2; asks[1].cls = 'matching'; bookEl.innerHTML = bookHTML(bids, asks); add('Next best ask: Fay at $22. Hana&rsquo;s $22 is at least $22, so they trade <b>2 crates at $22</b>. Hana has all 3.'); });
+        at(4300, () => { asks[1].cls = 'gone'; hana.cls = 'gone'; hana.q = 0; bookEl.innerHTML = bookHTML(bids.filter(b => b !== hana), asks); add('Hana is done. Dee&rsquo;s $23 is now the best ask, above every bid, so trading stops.'); go.disabled = false; go.textContent = 'Replay'; });
+      };
+      el._cleanup = () => timers.forEach(clearTimeout);
+    }
+  }),
+  () => ({
+    title: 'So where do heaps come in?',
+    html: `<p class="lead">After <b>every</b> new order, the market asks the same two questions: what&rsquo;s the best bid, and what&rsquo;s the best ask? A real exchange handles thousands of orders a second, so the answers have to be instant.</p>
+      <div class="why">
+        <div class="mini bids"><h4>Bids in a max-heap</h4><svg class="tree" id="tutBids" viewBox="0 0 480 190"><text class="root-label" x="240" y="13">BEST BID</text><g class="edges"></g><g class="nodes"></g></svg></div>
+        <div class="mini asks"><h4>Asks in a min-heap</h4><svg class="tree" id="tutAsks" viewBox="0 0 480 190"><text class="root-label" x="240" y="13">BEST ASK</text><g class="edges"></g><g class="nodes"></g></svg></div>
+      </div>
+      <ul>
+        <li>The best bid is always at the root of a <b class="bidc">max-heap</b>, and the best ask is always at the root of a <b class="askc">min-heap</b>.</li>
+        <li>Adding or removing an order takes only a few swaps, even with thousands of orders (about log₂ n).</li>
+      </ul>
+      <div class="cta"><a class="btn primary big" href="#watch">Watch the heaps in action →</a><a class="btn ghost big" href="#play">Jump to the game</a></div>`,
+    mount: el => {
+      const mk = (arr, k) => arr.map((p, i) => ({ id: k + i, price: p, qty: 1 }));
+      new HeapView(el.querySelector('#tutBids'), { showQty: false }).render(mk([20, 19, 18, 15, 17, 16], 'b'));
+      new HeapView(el.querySelector('#tutAsks'), { showQty: false }).render(mk([21, 23, 22, 26, 24, 25], 'a'));
+    }
+  })
+];
+let tutI = 0, tutMax = 0, tutEl = null;
+function renderTut() {
+  if (tutEl && tutEl._cleanup) tutEl._cleanup();
+  const s = TUT[tutI]();
+  const body = $('tutBody');
+  body.innerHTML = `<h2>${s.title}</h2>${s.html}`;
+  body._cleanup = null;
+  tutEl = body;
+  if (s.mount) s.mount(body);
+  tutMax = Math.max(tutMax, tutI);
+  $('tutDots').innerHTML = TUT.map((_, i) => `<span class="${i === tutI ? 'on' : i <= tutMax ? 'seen' : ''}"></span>`).join('');
+  $('tutCount').textContent = `Step ${tutI + 1} of ${TUT.length}`;
+  $('tutBack').disabled = tutI === 0;
+  $('tutNext').hidden = tutI === TUT.length - 1;
+}
+$('tutBack').addEventListener('click', () => { if (tutI > 0) { tutI--; renderTut(); } });
+$('tutNext').addEventListener('click', () => { if (tutI < TUT.length - 1) { tutI++; renderTut(); $('tutBody').querySelector('h2').scrollIntoView({ block: 'nearest' }); } });
+
+/* =========================================================
+   2. WATCH: step-by-step heap exchange
+   ========================================================= */
+let seq = 0, mid = 20.5, work = { heap: 0, list: 0 }, trades = [], side = 'buy', shown = null;
+
+class Heap {
+  constructor(key) { this.key = key; this.a = []; }
+  get size() { return this.a.length; }
+  get word() { return this.key === 'bids' ? 'bid' : 'ask'; }
+  better(x, y) {
+    work.heap++;
+    if (x.price !== y.price) return this.key === 'bids' ? x.price > y.price : x.price < y.price;
+    return x.seq < y.seq;
+  }
+  insert(o, rec) {
+    const a = this.a, k = this.key;
+    a.push(o);
+    let i = a.length - 1;
+    const who = o.who === 'you' ? 'You post' : 'A trader posts';
+    rec.snap(`${who} a ${o.side} order: ${crates(o.qty)} at ${P(o.price)}. It goes into the next free spot in the ${k} array, index ${i}.` +
+      (i === 0 ? ' The heap was empty, so it is also the root.' : ''), { where: k, code: 10, hl: { [k]: { [i]: 'new' } } });
+    while (i > 0) {
+      const p = (i - 1) >> 1, x = a[i], y = a[p];
+      const b = this.better(x, y);
+      const head = `Compare ${P(x.price)} with its parent ${P(y.price)} at index ${p}, because (${i} − 1) / 2 = ${p}.`;
+      if (!b) {
+        const why = x.price === y.price ? 'Same price, and the parent arrived first, so it keeps its place.'
+          : (k === 'bids' ? 'The parent bid is higher, so the new order stays put.' : 'The parent ask is lower, so the new order stays put.');
+        rec.snap(`${head} ${why} The heap is in order.`, { where: k, code: 13, hl: { [k]: { [i]: 'ok', [p]: 'cmp' } } });
+        return;
+      }
+      a[i] = y; a[p] = x;
+      const top = p === 0 ? ` It&rsquo;s now at the root: the best ${this.word} in the book.` : '';
+      rec.snap(`${head} ${k === 'bids' ? 'The higher bid' : 'The lower ask'} moves up, so they swap.${top}`, { where: k, code: 14, hl: { [k]: { [p]: 'swap', [i]: 'cmp' } } });
+      i = p;
+    }
+  }
+  removeBest(rec) {
+    const a = this.a, k = this.key, w = this.word;
+    const best = a[0], last = a.pop();
+    if (!a.length) {
+      rec.snap(`The ${w} at the root is completely filled and leaves. The ${k} heap is now empty.`, { where: k, code: 19 });
+      return best;
+    }
+    a[0] = last;
+    rec.snap(`The filled ${w} leaves the root. To fill the hole, the last order in the array (${P(last.price)}, index ${a.length}) moves into the root.`,
+      { where: k, code: 20, hl: { [k]: { 0: 'swap' } } });
+    const n = a.length;
+    if (n === 1) {
+      rec.snap(`It is the only ${w} left, so the heap is already in order.`, { where: k, code: 22, hl: { [k]: { 0: 'ok' } } });
+      return best;
+    }
+    let i = 0;
+    while (2 * i + 1 < n) {
+      const l = 2 * i + 1, r = l + 1;
+      let c = l;
+      if (r < n && this.better(a[r], a[l])) c = r;
+      const b = this.better(a[c], a[i]);
+      const hl = { [i]: 'cmp', [c]: 'cmp' };
+      if (r < n) hl[c === l ? r : l] = 'dim';
+      const kids = r < n ? `Its children are ${P(a[l].price)} and ${P(a[r].price)}; the better one is ${P(a[c].price)}.` : `Its only child is ${P(a[c].price)}.`;
+      if (!b) {
+        const why = a[c].price === a[i].price ? 'Same price, and the parent arrived first, so it stays.' : `${P(a[i].price)} is already better, so it stays.`;
+        hl[i] = 'ok';
+        rec.snap(`Sift down from index ${i}. ${kids} ${why} The heap is back in order.`, { where: k, code: 25, hl: { [k]: hl } });
+        return best;
+      }
+      const t = a[i]; a[i] = a[c]; a[c] = t;
+      const end = 2 * c + 1 >= n ? ` It has no children now, so the heap is back in order.` : '';
+      const shl = { [c]: 'swap', [i]: 'cmp' };
+      if (r < n) shl[c === l ? r : l] = 'dim';
+      rec.snap(`Sift down from index ${i} (${P(t.price)}). ${kids} The child is better, so they swap and ${P(t.price)} sinks to index ${c}.${end}`, { where: k, code: 26, hl: { [k]: shl } });
+      i = c;
+    }
+    return best;
+  }
+}
+const book = { bids: new Heap('bids'), asks: new Heap('asks') };
+const cp = x => ({ id: x.id, price: x.price, qty: x.qty });
+function makeFrame(caption, o) {
+  return { bids: book.bids.a.map(cp), asks: book.asks.a.map(cp), hl: o.hl || {}, where: o.where || '',
+    caption, code: o.code || 0, effect: o.effect || null, work: { heap: work.heap, list: work.list } };
+}
+class Rec {
+  constructor(animate) { this.animate = animate; this.frames = []; }
+  snap(caption, o = {}) { if (!this.animate) { if (o.effect) o.effect(); return; } this.frames.push(makeFrame(caption, o)); }
+  final(caption, o = {}) { this.frames.push(makeFrame(caption, o)); }
+}
+function matchLoop(rec) {
+  for (let guard = 0; guard < 1000; guard++) {
+    const B = book.bids, A = book.asks;
+    work.list += Math.max(0, B.size - 1) + Math.max(0, A.size - 1);
+    if (!B.size || !A.size) { rec.snap('There is nobody on the other side to trade with, so the order waits in the book.', { where: 'match', code: 3 }); return; }
+    const b = B.a[0], a = A.a[0];
+    if (b.price < a.price) {
+      rec.snap(`Check the two roots: best bid ${P(b.price)} is below best ask ${P(a.price)}. No trade, so the order waits in the book. Done.`,
+        { where: 'match', code: 3, hl: { bids: { 0: 'best' }, asks: { 0: 'best' } } });
+      return;
+    }
+    const px = b.seq < a.seq ? b.price : a.price;
+    const q = Math.min(b.qty, a.qty);
+    const trade = { px, q, buyer: b.who, seller: a.who };
+    rec.snap(`Check the two roots: best bid ${P(b.price)} ≥ best ask ${P(a.price)}. They trade ${crates(q)} at ${P(px)}, the price of the order that was already waiting.`,
+      { where: 'match', code: 4, hl: { bids: { 0: 'match' }, asks: { 0: 'match' } }, effect: () => addTrade(trade) });
+    b.qty -= q; a.qty -= q;
+    if (b.qty === 0) B.removeBest(rec);
+    if (a.qty === 0) A.removeBest(rec);
+    if (b.qty > 0) rec.snap(`Partly filled: the bid at ${P(b.price)} still wants ${crates(b.qty)}, so it stays at the root.`, { where: 'bids', code: 3, hl: { bids: { 0: 'best' } } });
+    if (a.qty > 0) rec.snap(`Partly filled: the ask at ${P(a.price)} still has ${crates(a.qty)} to sell, so it stays at the root.`, { where: 'asks', code: 3, hl: { asks: { 0: 'best' } } });
+  }
+}
+function submit(sideIn, price, qty, who) {
+  const rec = new Rec(true);
+  const o = { id: ++seq, seq, side: sideIn, price, qty, who };
+  (sideIn === 'buy' ? book.bids : book.asks).insert(o, rec);
+  matchLoop(rec);
+  startEpisode(rec.frames);
+}
+
+/* ----- step player ----- */
+let episode = null, autoTimer = null, autoMs = 1600;
+function startEpisode(frames) {
+  episode = { frames, i: 0, done: false };
+  showEpisodeFrame();
+  updatePlayer();
+  scheduleAuto();
+}
+function runEffect(f) { if (f.effect && !f.ran) { f.ran = true; f.effect(); } }
+function showEpisodeFrame() {
+  const f = episode.frames[episode.i];
+  show(f);
+  runEffect(f);
+  if (episode.i === episode.frames.length - 1) episode.done = true;
+}
+function nextStep() {
+  if (!episode || episode.done) return;
+  episode.i++;
+  showEpisodeFrame();
+  updatePlayer();
+  scheduleAuto();
+}
+function skipEpisode() {
+  if (!episode || episode.done) return;
+  for (let j = episode.i + 1; j < episode.frames.length; j++) runEffect(episode.frames[j]);
+  episode.i = episode.frames.length - 1;
+  showEpisodeFrame();
+  updatePlayer();
+  scheduleAuto();
+}
+function scheduleAuto() {
+  clearTimeout(autoTimer);
+  if ($('autoPlay').checked && episode && !episode.done && currentView === 'watch') autoTimer = setTimeout(nextStep, autoMs);
+}
+const busy = () => !!(episode && !episode.done);
+function updatePlayer() {
+  const b = busy();
+  $('nextBtn').disabled = !b;
+  $('skipBtn').disabled = !b;
+  $('placeBtn').disabled = b;
+  $('randomBtn').disabled = b;
+  $('floodBtn').disabled = b;
+  $('stepCount').textContent = episode ? (episode.done ? `Done · ${episode.frames.length} step${episode.frames.length === 1 ? '' : 's'}` : `Step ${episode.i + 1} of ${episode.frames.length}`) : '';
+  updateHint();
+}
+
+/* ----- rendering ----- */
+const watchViews = {
+  bids: new HeapView($('bidsTree'), { arr: $('bidsArray'), more: $('bidsMore'), count: $('bidsCount') }),
+  asks: new HeapView($('asksTree'), { arr: $('asksArray'), more: $('asksMore'), count: $('asksCount') })
+};
+const CODE = [
+  '// Matching engine: runs after every new order',
+  'heap.insert(order);               // into bids or asks',
+  'while (bestBid.price >= bestAsk.price) {',
+  '  trade(bestBid, bestAsk);',
+  '  if (bestBid.qty == 0) bids.removeBest();',
+  '  if (bestAsk.qty == 0) asks.removeBest();',
+  '}',
+  '',
+  'void insert(Order o) {            // sift up',
+  '  heap[size] = o; int i = size++;',
+  '  while (i > 0) {',
+  '    int p = (i - 1) / 2;          // parent',
+  '    if (!better(heap[i], heap[p])) break;',
+  '    swap(i, p); i = p;',
+  '  }',
+  '}',
+  '',
+  'Order removeBest() {              // sift down',
+  '  Order best = heap[0];',
+  '  heap[0] = heap[--size];         // last goes to the root',
+  '  int i = 0;',
+  '  while (2*i + 1 < size) {',
+  '    int c = 2*i + 1;              // left child',
+  '    if (c+1 < size && better(heap[c+1], heap[c])) c++;',
+  '    if (!better(heap[c], heap[i])) break;',
+  '    swap(i, c); i = c;',
+  '  }',
+  '  return best;',
+  '}'
+];
+function hlJava(line) {
+  const esc = line.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const ci = esc.indexOf('//');
+  let code = ci >= 0 ? esc.slice(0, ci) : esc;
+  const com = ci >= 0 ? esc.slice(ci) : '';
+  code = code.replace(/\b(void|int|while|if|return|break|Order)\b/g, '<span class="kw">$1</span>');
+  return code + (com ? `<span class="com">${com}</span>` : '');
+}
+$('code').innerHTML = CODE.map((l, i) => `<span class="l"><span class="no">${i + 1}</span>${hlJava(l)}</span>`).join('');
+const codeLines = [...$('code').querySelectorAll('.l')];
+
+function renderWork(w) {
+  $('wHeap').textContent = w.heap.toLocaleString();
+  $('wList').textContent = w.list.toLocaleString();
+  const mx = Math.max(w.heap, w.list, 1);
+  $('barHeap').style.width = (w.heap / mx * 100) + '%';
+  $('barList').style.width = (w.list / mx * 100) + '%';
+  let msg;
+  if (w.heap === 0 && w.list === 0) msg = 'Price comparisons so far. Place an order to start counting.';
+  else if (w.list <= w.heap * 1.5) msg = 'With a small book the two are close. Add more orders and the gap grows.';
+  else msg = `The list exchange has done ${(w.list / Math.max(w.heap, 1)).toFixed(1)}× as many comparisons.`;
+  $('ratio').textContent = msg;
+}
+function renderChart() {
+  const svg = $('chart');
+  const w = Math.max(200, Math.round(svg.getBoundingClientRect().width) || 420), h = 120;
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  const pts = trades.slice(-40).map(t => t.px);
+  if (pts.length < 2) { svg.innerHTML = ''; return; }
+  const max = Math.max(...pts), min = Math.min(...pts);
+  const lo = min - 0.5, hi = max + 0.5, padR = 34;
+  const X = i => 3 + i * (w - 6 - padR) / (pts.length - 1);
+  const Y = v => 8 + (hi - v) * (h - 16) / (hi - lo);
+  const d = pts.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join('');
+  const lx = X(pts.length - 1), ly = Y(pts[pts.length - 1]);
+  svg.innerHTML =
+    `<line class="grid" x1="0" x2="${w - padR + 2}" y1="${Y(max)}" y2="${Y(max)}"/><line class="grid" x1="0" x2="${w - padR + 2}" y1="${Y(min)}" y2="${Y(min)}"/>` +
+    `<path class="area" d="${d}L${lx},${h}L${X(0)},${h}Z"/><path class="line" d="${d}"/><circle class="end" cx="${lx}" cy="${ly}" r="4"/>` +
+    `<text class="lab" x="${w}" y="${Y(max) + 3.5}">$${max}</text>` + (max !== min ? `<text class="lab" x="${w}" y="${Y(min) + 3.5}">$${min}</text>` : '');
+}
+function renderTape() {
+  const items = trades.slice(-30).reverse();
+  $('tape').innerHTML = items.length ? items.map(t => {
+    const mine = t.buyer === 'you' || t.seller === 'you';
+    const who = t.buyer === 'you' ? 'you bought' : t.seller === 'you' ? 'you sold' : 'trader ↔ trader';
+    return `<li class="${mine ? 'you' : ''}"><span class="tp">$${t.px}</span><span class="tq">${crates(t.q)}</span><span class="tw">${who}</span></li>`;
+  }).join('') : '<li><span class="tw">No trades yet</span></li>';
+}
+function addTrade(t) {
+  trades.push(t);
+  if (trades.length > 200) trades.splice(0, trades.length - 200);
+  mid = mid * 0.7 + t.px * 0.3;
+  renderTape(); renderChart();
+}
+function updateHint() {
+  const h = $('ticketHint');
+  if (busy()) { h.innerHTML = '<span class="warn">Finish this order first:</span> press <b>Next step</b>, or <b>Skip to end</b>.'; return; }
+  if (!shown) return;
+  const b = shown.bids[0], a = shown.asks[0];
+  if (side === 'buy') h.textContent = a ? `The best ask is $${a.price}. Buying at $${a.price} or more trades right away; a lower price waits in the buyers' heap.` : 'There are no sellers yet, so a buy will wait in the buyers\' heap.';
+  else h.textContent = b ? `The best bid is $${b.price}. Selling at $${b.price} or less trades right away; a higher price waits in the sellers' heap.` : 'There are no buyers yet, so a sell will wait in the sellers\' heap.';
+}
+function show(f) {
+  shown = f;
+  watchViews.bids.render(f.bids, f.hl.bids || {});
+  watchViews.asks.render(f.asks, f.hl.asks || {});
+  const labels = { bids: 'Buyers’ heap', asks: 'Sellers’ heap', match: 'Matching', '': 'Order book' };
+  $('narrChip').textContent = labels[f.where] || 'Order book';
+  $('narrChip').className = 'chip ' + (f.where || '');
+  $('player').className = 'card player ' + (f.where || '');
+  $('narrText').innerHTML = f.caption;
+  codeLines.forEach((el, i) => el.classList.toggle('on', i + 1 === f.code));
+  renderWork(f.work);
+  const nb = f.bids.length, na = f.asks.length, n = Math.max(nb, na);
+  $('bookSize').textContent = `Right now: ${nb} bids and ${na} asks. Finding the best price costs the heap 0 comparisons and the list ${Math.max(0, n - 1)}. Adding an order to the heap takes at most ${Math.max(1, Math.ceil(Math.log2(n + 1)))}.`;
+  updateHint();
+}
+
+/* ----- random orders, flood, seed ----- */
+function randomOrder() {
+  const B = book.bids, A = book.asks;
+  mid = Math.min(60, Math.max(8, mid + (Math.random() - 0.5) * 0.8));
+  let s = Math.random() < 0.5 ? 'buy' : 'sell';
+  const crowdedB = B.size > 12 && B.size >= A.size, crowdedA = A.size > 12 && A.size > B.size;
+  if (crowdedB) s = 'sell';
+  if (crowdedA) s = 'buy';
+  const aggressive = crowdedA || crowdedB || Math.random() < 0.4;
+  const m = Math.round(mid);
+  let price;
+  if (s === 'buy') price = aggressive && A.size ? A.a[0].price + ri(0, 1) : m - ri(1, 4);
+  else price = aggressive && B.size ? B.a[0].price - ri(0, 1) : m + ri(1, 4);
+  submit(s, Math.max(1, price), ri(1, 3), 'bot');
+}
+function flood() {
+  const rec = new Rec(false);
+  const m = Math.round(mid);
+  for (let k = 0; k < 400; k++) {
+    const s = k % 2 ? 'buy' : 'sell';
+    const price = s === 'buy' ? Math.max(1, m - ri(2, 12)) : m + ri(2, 12);
+    const o = { id: ++seq, seq, side: s, price, qty: ri(1, 5), who: 'bot' };
+    (s === 'buy' ? book.bids : book.asks).insert(o, rec);
+    matchLoop(rec);
+  }
+  rec.final(`400 orders just landed in the book (no steps shown). Now place a few more and watch the counters: the list exchange scans about ${book.bids.size} orders per side to find a price, while the heap reads its root.`);
+  startEpisode(rec.frames);
+}
+function seed() {
+  clearTimeout(autoTimer);
+  episode = null;
+  book.bids.a = []; book.asks.a = [];
+  trades = []; seq = 0; mid = 20.5;
+  watchViews.bids.clear(); watchViews.asks.clear();
+  const rec = new Rec(false);
+  [[20, 2], [19, 1], [18, 3], [17, 2], [18, 1], [16, 4], [15, 2], [14, 1]].forEach(([p, q]) =>
+    book.bids.insert({ id: ++seq, seq, side: 'buy', price: p, qty: q, who: 'bot' }, rec));
+  [[21, 1], [22, 2], [22, 1], [23, 3], [24, 1], [25, 2], [26, 1], [27, 2]].forEach(([p, q]) =>
+    book.asks.insert({ id: ++seq, seq, side: 'sell', price: p, qty: q, who: 'bot' }, rec));
+  [20, 21, 20, 19, 20, 20, 21, 22, 21, 21, 20, 19, 20, 21].forEach(px => trades.push({ px, q: ri(1, 3), buyer: 'bot', seller: 'bot' }));
+  work = { heap: 0, list: 0 };
+  show(makeFrame(`This is the apple market&rsquo;s order book, stored as two heaps. The order above is ready to go: <b>buy 1 crate at $21</b>. Press <b>Place buy order</b>, then click <b>Next step</b> to walk through everything the exchange does.`, {}));
+  renderTape(); renderChart();
+  setSide('buy');
+  updatePlayer();
+}
+
+/* ----- watch controls ----- */
+function setSide(s) {
+  side = s;
+  $('sideBuy').setAttribute('aria-pressed', String(s === 'buy'));
+  $('sideSell').setAttribute('aria-pressed', String(s === 'sell'));
+  const btn = $('placeBtn');
+  btn.textContent = s === 'buy' ? 'Place buy order' : 'Place sell order';
+  btn.className = 'btn ' + s;
+  const real = s === 'buy' ? book.asks.a[0] : book.bids.a[0];
+  if (real) $('price').value = real.price;
+  updateHint();
+}
+$('sideBuy').addEventListener('click', () => setSide('buy'));
+$('sideSell').addEventListener('click', () => setSide('sell'));
+const bump = (id, d, lo, hi) => { const el = $(id); el.value = Math.min(hi, Math.max(lo, (Number(el.value) || lo) + d)); };
+$('pxDown').addEventListener('click', () => bump('price', -1, 1, 99));
+$('pxUp').addEventListener('click', () => bump('price', 1, 1, 99));
+$('qDown').addEventListener('click', () => bump('qty', -1, 1, 20));
+$('qUp').addEventListener('click', () => bump('qty', 1, 1, 20));
+$('placeBtn').addEventListener('click', () => {
+  if (busy()) return;
+  const price = Number($('price').value), qty = Number($('qty').value);
+  if (!Number.isInteger(price) || price < 1 || price > 99) { $('ticketHint').innerHTML = '<span class="warn">Enter a whole-dollar price from $1 to $99.</span>'; return; }
+  if (!Number.isInteger(qty) || qty < 1 || qty > 20) { $('ticketHint').innerHTML = '<span class="warn">Enter a number of crates from 1 to 20.</span>'; return; }
+  submit(side, price, qty, 'you');
+  $('nextBtn').focus();
+});
+$('randomBtn').addEventListener('click', () => { if (!busy()) { randomOrder(); $('nextBtn').focus(); } });
+$('nextBtn').addEventListener('click', nextStep);
+$('skipBtn').addEventListener('click', skipEpisode);
+$('autoPlay').addEventListener('change', e => { $('speedSeg').hidden = !e.target.checked; scheduleAuto(); });
+document.querySelectorAll('#speedSeg button').forEach(b => b.addEventListener('click', () => {
+  autoMs = Number(b.dataset.ms);
+  document.querySelectorAll('#speedSeg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  scheduleAuto();
+}));
+$('resetBtn').addEventListener('click', seed);
+$('floodBtn').addEventListener('click', () => { if (!busy()) flood(); });
+const tabs = [...document.querySelectorAll('[role=tab]')];
+function selectTab(t) {
+  tabs.forEach(x => {
+    const on = x === t;
+    x.setAttribute('aria-selected', String(on));
+    x.tabIndex = on ? 0 : -1;
+    $(x.getAttribute('aria-controls')).hidden = !on;
+  });
+  if (t.id === 'tabTrades') renderChart();
+}
+tabs.forEach((t, i) => {
+  t.addEventListener('click', () => selectTab(t));
+  t.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault(); e.stopPropagation();
+    const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+    n.focus(); selectTab(n);
+  });
+});
+$('moreBox').addEventListener('toggle', () => { if ($('moreBox').open) renderChart(); });
+
+/* =========================================================
+   3. PLAY: run the exchange by hand
+   ========================================================= */
+const G = { bids: [], asks: [] };
+const gViews = { bids: new HeapView($('gBidsTree'), { showQty: false }), asks: new HeapView($('gAsksTree'), { showQty: false }) };
+const SIDE = { bids: { name: 'buyers’', word: 'bid', kind: 'max-heap', better: 'higher' }, asks: { name: 'sellers’', word: 'ask', kind: 'min-heap', better: 'lower' } };
+const gBetter = (k, a, b) => k === 'bids' ? a.price > b.price : a.price < b.price;
+const HEART = full => `<svg width="22" height="20" viewBox="0 0 24 22" aria-hidden="true"><path class="${full ? 'full' : 'empty-h'}" d="M12 21s-8.5-5.3-10.6-10.1C-.3 6.9 2.4 2 6.9 2c2.3 0 4 1.3 5.1 3 1.1-1.7 2.8-3 5.1-3 4.5 0 7.2 4.9 5.5 8.9C20.5 15.7 12 21 12 21z"/></svg>`;
+const limitFor = lvl => Math.max(5, 13 - 2 * lvl) * 1000;
+
+function gRender(hl = {}, active = null) {
+  gViews.bids.render(G.bids.map(o => ({ ...o, qty: 1 })), hl.bids || {});
+  gViews.asks.render(G.asks.map(o => ({ ...o, qty: 1 })), hl.asks || {});
+  ['bids', 'asks'].forEach(k => {
+    const card = $(k === 'bids' ? 'gBidsCard' : 'gAsksCard');
+    card.classList.toggle('active', active === k);
+    card.classList.toggle('idle', !!active && active !== 'both' && active !== k);
+  });
+}
+function gHud() {
+  $('gScore').textContent = G.score.toLocaleString();
+  $('gStreak').textContent = `${G.streak} · ×${G.mult()}`;
+  $('gLevel').textContent = G.level;
+  $('gOrders').textContent = G.handled;
+  $('gHearts').innerHTML = [0, 1, 2].map(i => HEART(i < G.hearts)).join('');
+  $('gHearts').setAttribute('aria-label', `${G.hearts} lives left`);
+}
+function later(fn, ms) { const t = setTimeout(() => { G.pending = G.pending.filter(x => x !== t); fn(); }, reduceMotion ? Math.min(ms, 250) : ms); G.pending.push(t); }
+function info(text, hl, active) {
+  G.task = null;
+  $('pq').className = 'pq info'; $('pq').innerHTML = text;
+  $('pbtns').innerHTML = ''; $('pfb').hidden = true;
+  $('timer').style.visibility = 'hidden';
+  gRender(hl || {}, active || null);
+}
+
+function startGame() {
+  (G.pending || []).forEach(clearTimeout);
+  stopTimer();
+  Object.assign(G, {
+    bids: [20, 18, 19, 15, 17, 16].map((p, i) => ({ id: 'b' + i, t: 0, price: p })),
+    asks: [21, 23, 22, 25, 24, 26].map((p, i) => ({ id: 'a' + i, t: 0, price: p })),
+    seq: 0, score: 0, streak: 0, bestStreak: 0, hearts: 3, level: 1, handled: 0, right: 0, total: 0,
+    task: null, cur: null, pending: [], removals: [], relaxed: $('relaxed').checked, over: false
+  });
+  G.mult = () => Math.min(5, 1 + Math.floor(G.streak / 4));
+  gViews.bids.clear(); gViews.asks.clear();
+  $('gameStart').hidden = true; $('gameOver').hidden = true; $('gameBoard').hidden = false;
+  $('gToast').innerHTML = '';
+  gHud();
+  $('gTicket').textContent = 'Opening…';
+  info('The market is open. Here comes the first order…');
+  later(nextOrder, 1100);
+}
+function genOrder() {
+  const B = G.bids, A = G.asks;
+  let s = Math.random() < 0.5 ? 'buy' : 'sell';
+  if (B.length >= 13 && B.length >= A.length) s = 'sell';
+  else if (A.length >= 13) s = 'buy';
+  else if (B.length < 2) s = 'buy';
+  else if (A.length < 2) s = 'sell';
+  const bb = B.length ? B[0].price : 18, ba = A.length ? A[0].price : 22;
+  const crowd = (s === 'sell' && B.length >= 13) || (s === 'buy' && A.length >= 13);
+  let price;
+  if (s === 'buy') price = crowd ? ba + ri(0, 2) : ri(ba - 6, ba + 1);
+  else price = crowd ? bb - ri(0, 2) : ri(bb - 1, bb + 6);
+  price = Math.max(2, Math.min(80, price));
+  const used = new Set((s === 'buy' ? B : A).map(o => o.price));
+  for (let d = 1; used.has(price); d++) price += d % 2 ? d : -d; // keep prices unique inside a heap
+  price = Math.max(1, price);
+  G.seq++;
+  return { id: 'o' + G.seq, t: G.seq, side: s, price };
+}
+function nextOrder() {
+  if (G.over) return;
+  const o = genOrder();
+  const k = o.side === 'buy' ? 'bids' : 'asks';
+  G.orderDone = false;
+  G[k].push(o);
+  G.cur = { k, i: G[k].length - 1 };
+  $('gTicket').innerHTML = `<span class="${o.side === 'buy' ? 'bidc' : 'askc'}">${o.side === 'buy' ? 'Buy' : 'Sell'}</span> 1 crate at <span class="px">$${o.price}</span>`;
+  info(`New ${SIDE[k].word}: <b>$${o.price}</b>. It lands in the next free spot at the bottom of the ${SIDE[k].name} heap.`, { [k]: { [G.cur.i]: 'cur' } }, k);
+  later(siftUpStep, 1000);
+}
+function siftUpStep() {
+  const { k, i } = G.cur, h = G[k];
+  if (i === 0) { info(`$${h[0].price} reached the root: it&rsquo;s the new best ${SIDE[k].word}.`, { [k]: { 0: 'cur' } }, k); return later(matchStep, 900); }
+  const p = (i - 1) >> 1, x = h[i], y = h[p];
+  const swap = gBetter(k, x, y);
+  ask({
+    q: `Should <b>$${x.price}</b> swap up with its parent <b>$${y.price}</b>?`,
+    hl: { [k]: { [i]: 'cur', [p]: 'cmp' } }, active: k,
+    options: [{ id: 'swap', label: 'Swap up', key: 'ArrowUp', kbd: '↑' }, { id: 'stay', label: 'Leave it', key: 'Enter', kbd: 'Enter' }],
+    correct: swap ? 'swap' : 'stay',
+    explain: swap ? `In the ${SIDE[k].kind}, the ${SIDE[k].better} price goes on top. $${x.price} is ${SIDE[k].better} than $${y.price}, so it swaps up.`
+      : `In the ${SIDE[k].kind}, the ${SIDE[k].better} price goes on top. $${y.price} is already ${SIDE[k].better} than $${x.price}, so $${x.price} stays where it is.`,
+    then: c => {
+      if (c === 'swap') { h[i] = y; h[p] = x; G.cur.i = p; gRender({ [k]: { [p]: 'cur' } }, k); later(siftUpStep, 420); }
+      else later(matchStep, 300);
+    }
+  });
+}
+function matchStep() {
+  const B = G.bids, A = G.asks;
+  if (!B.length || !A.length) { info('One side of the book is empty, so no trade is possible.'); return later(afterOrder, 900); }
+  const b = B[0], a = A[0], trade = b.price >= a.price;
+  ask({
+    q: `Best bid <b class="bidc">$${b.price}</b>, best ask <b class="askc">$${a.price}</b>. Is there a trade?`,
+    hl: { bids: { 0: 'cur' }, asks: { 0: 'cur' } }, active: 'both',
+    options: [{ id: 'trade', label: 'Trade!', key: 't', kbd: 'T' }, { id: 'none', label: 'No trade', key: 'n', kbd: 'N' }],
+    correct: trade ? 'trade' : 'none',
+    explain: trade ? `A trade happens when the best bid is at least the best ask. $${b.price} ≥ $${a.price}, so they trade.`
+      : `A trade needs the best bid to be at least the best ask. $${b.price} is below $${a.price}, so the order just waits.`,
+    then: c => {
+      if (c === 'trade') {
+        const px = b.t < a.t ? b.price : a.price;
+        info(`<b>Trade!</b> One crate changes hands at $${px}. Both orders are filled, so both roots leave their heaps.`, { bids: { 0: 'match' }, asks: { 0: 'match' } }, 'both');
+        G.removals = ['bids', 'asks'];
+        later(nextRemoval, 1200);
+      } else later(afterOrder, 300);
+    }
+  });
+}
+function nextRemoval() {
+  const k = G.removals.shift();
+  if (!k) return later(afterOrder, 200);
+  const h = G[k];
+  const last = h.pop();
+  if (!h.length) { info(`The ${SIDE[k].name} heap is empty now.`, {}, k); return later(nextRemoval, 800); }
+  h[0] = last;
+  G.cur = { k, i: 0 };
+  info(`The filled ${SIDE[k].word} is gone. The last ${SIDE[k].word} in the array, <b>$${last.price}</b>, jumps into the root. Time to repair the ${SIDE[k].name} heap.`, { [k]: { 0: 'cur' } }, k);
+  later(siftDownStep, 1300);
+}
+function siftDownStep() {
+  const { k, i } = G.cur, h = G[k], n = h.length, l = 2 * i + 1, r = l + 1;
+  if (l >= n) { info(`$${h[i].price} has no children left. The ${SIDE[k].name} heap is fixed.`, { [k]: { [i]: 'ok' } }, k); return later(nextRemoval, 800); }
+  let c = l;
+  if (r < n && gBetter(k, h[r], h[l])) c = r;
+  const down = gBetter(k, h[c], h[i]);
+  const correct = down ? (c === l ? 'left' : 'right') : 'stay';
+  const opts = [{ id: 'left', label: `Swap with $${h[l].price}`, key: 'ArrowLeft', kbd: '←' }];
+  if (r < n) opts.push({ id: 'right', label: `Swap with $${h[r].price}`, key: 'ArrowRight', kbd: '→' });
+  opts.push({ id: 'stay', label: 'Leave it', key: 'Enter', kbd: 'Enter' });
+  const hl = { [i]: 'cur', [l]: 'cmp' };
+  if (r < n) hl[r] = 'cmp';
+  const kids = r < n ? `$${h[l].price} and $${h[r].price}` : `$${h[l].price}`;
+  ask({
+    q: `Repair the ${SIDE[k].name} heap: <b>$${h[i].price}</b> has ${r < n ? 'children' : 'one child'} ${kids}. What do you do?`,
+    hl: { [k]: hl }, active: k, options: opts, correct,
+    explain: down
+      ? `$${h[c].price} is ${SIDE[k].better} than $${h[i].price}, so they swap.${r < n ? ` Always swap with the ${SIDE[k].better} of the two children, so the new parent beats both of them.` : ''}`
+      : `$${h[i].price} is already ${SIDE[k].better} than ${r < n ? 'both children' : 'its child'}, so the heap is fine. Leave it.`,
+    then: ch => {
+      if (ch === 'stay') { info(`The ${SIDE[k].name} heap is fixed.`, { [k]: { [i]: 'ok' } }, k); later(nextRemoval, 700); return; }
+      const t = h[i]; h[i] = h[c]; h[c] = t; G.cur.i = c;
+      gRender({ [k]: { [c]: 'cur' } }, k);
+      later(siftDownStep, 420);
+    }
+  });
+}
+function afterOrder() {
+  if (G.over) return;
+  if (!G.orderDone) { G.orderDone = true; G.handled++; }
+  gHud();
+  if (G.handled > 0 && G.handled % 5 === 0 && G.lastLevelAt !== G.handled) {
+    G.lastLevelAt = G.handled; G.level++;
+    gHud();
+    $('gToast').innerHTML = `<span class="lvl-toast">Level ${G.level}!${G.relaxed ? '' : ' Less time per move.'}</span>`;
+    later(() => { $('gToast').innerHTML = ''; }, 2500);
+  }
+  if (G.bids.length && G.asks.length && G.bids[0].price >= G.asks[0].price) return matchStep();
+  later(nextOrder, 500);
+}
+
+/* ----- decisions, timer, scoring ----- */
+let tRaf = 0;
+function ask(task) {
+  G.task = task; task.answered = false;
+  $('pq').className = 'pq'; $('pq').innerHTML = task.q;
+  $('pfb').hidden = true;
+  $('pbtns').innerHTML = task.options.map(o => `<button class="btn ${o.id === 'stay' || o.id === 'none' ? 'ghost' : 'secondary'}" data-choice="${o.id}"><kbd>${o.kbd}</kbd> ${o.label}</button>`).join('');
+  $('pbtns').querySelectorAll('button').forEach(b => b.addEventListener('click', () => answer(b.dataset.choice)));
+  gRender(task.hl, task.active);
+  startTimer();
+}
+function startTimer() {
+  stopTimer();
+  const t = $('timer');
+  if (G.relaxed) { t.style.visibility = 'hidden'; return; }
+  t.style.visibility = 'visible';
+  if (currentView !== 'play') return; // resumeGame() starts it when the tab is shown again
+  G.limit = limitFor(G.level);
+  G.deadline = performance.now() + (G.remaining || G.limit);
+  G.remaining = 0;
+  const tick = () => {
+    const left = G.deadline - performance.now();
+    $('timerBar').style.width = Math.max(0, left / G.limit * 100) + '%';
+    t.classList.toggle('low', left < G.limit * 0.3);
+    if (left <= 0) { answer(null); return; }
+    tRaf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+function stopTimer() { cancelAnimationFrame(tRaf); tRaf = 0; }
+function answer(choice) {
+  const task = G.task;
+  if (!task || task.answered) return;
+  task.answered = true;
+  stopTimer();
+  G.total++;
+  $('pbtns').querySelectorAll('button').forEach(b => { b.disabled = true; });
+  if (choice === task.correct) {
+    G.right++; G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak);
+    const pts = 10 * G.mult();
+    G.score += pts;
+    gHud();
+    const pop = document.createElement('span');
+    pop.className = 'pop-score'; pop.textContent = '+' + pts;
+    $('prompt').appendChild(pop);
+    setTimeout(() => pop.remove(), 800);
+    G.task = null;
+    task.then(task.correct);
+  } else {
+    G.streak = 0; G.hearts--;
+    gHud();
+    const fb = $('pfb');
+    fb.hidden = false;
+    fb.innerHTML = `<p><span class="t">${choice === null ? 'Time&rsquo;s up!' : 'Not quite.'}</span> ${task.explain}</p><div><button class="btn primary" id="gotIt">Got it, keep going <kbd>Enter</kbd></button></div>`;
+    const go = () => {
+      fb.hidden = true;
+      G.task = null;
+      if (G.hearts <= 0) return gameOver();
+      task.then(task.correct);
+    };
+    G.pendingContinue = go;
+    $('gotIt').addEventListener('click', () => { G.pendingContinue = null; go(); });
+    $('gotIt').focus();
+  }
+}
+function gameOver() {
+  G.over = true;
+  (G.pending || []).forEach(clearTimeout);
+  stopTimer();
+  const best = store.get('heap-exchange-best', 0);
+  const isBest = G.score > best;
+  if (isBest) store.set('heap-exchange-best', G.score);
+  $('gameBoard').hidden = true; $('gameOver').hidden = false;
+  $('goLine').innerHTML = isBest && G.score > 0 ? '<span class="newbest">New high score!</span> You kept the market running.' : `Your best so far is ${Math.max(best, G.score).toLocaleString()} points.`;
+  $('goScore').textContent = G.score.toLocaleString();
+  $('goOrders').textContent = G.handled;
+  $('goAcc').textContent = G.total ? `${Math.round(G.right / G.total * 100)}%` : '–';
+  $('goStreak').textContent = G.bestStreak;
+  $('againBtn').focus();
+}
+function showBest() { const b = store.get('heap-exchange-best', 0); $('bestScore').textContent = b ? `Your high score: ${b.toLocaleString()}` : ''; }
+$('startGame').addEventListener('click', startGame);
+$('againBtn').addEventListener('click', startGame);
+function pauseGame() { if (G.task && tRaf) { G.remaining = Math.max(500, G.deadline - performance.now()); stopTimer(); } }
+function resumeGame() { if (G.task && !G.task.answered && !G.relaxed && !tRaf) startTimer(); }
+
+/* =========================================================
+   Keyboard + routing
+   ========================================================= */
+document.addEventListener('keydown', e => {
+  const typing = e.target instanceof HTMLInputElement && e.target.type !== 'checkbox';
+  if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (currentView === 'watch' && e.key === 'ArrowRight' && !e.target.closest('[role=tablist]')) { if (busy()) { e.preventDefault(); nextStep(); } return; }
+  if (currentView !== 'play') return;
+  if (G.pendingContinue && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); const go = G.pendingContinue; G.pendingContinue = null; go(); return; }
+  if (!G.task || G.task.answered) return;
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  const opt = G.task.options.find(o => o.key === k || (o.id === 'stay' && k === ' '));
+  if (opt) { e.preventDefault(); answer(opt.id); }
+});
+const VIEWS = ['learn', 'watch', 'play'];
+function route() {
+  const h = location.hash.slice(1);
+  const v = VIEWS.includes(h) ? h : 'learn';
+  if (v !== currentView) {
+    if (currentView === 'play') pauseGame();
+    currentView = v;
+  }
+  VIEWS.forEach(x => { $('view-' + x).hidden = x !== v; });
+  document.querySelectorAll('nav.views a').forEach(a => { if (a.dataset.view === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (v === 'watch') { scheduleAuto(); renderChart(); }
+  else clearTimeout(autoTimer);
+  if (v === 'play') { showBest(); resumeGame(); }
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+let rz;
+window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(renderChart, 120); });
+
+if (window.__HX_TEST__) window.__HX = { G, book, get episode() { return episode; } };
+renderTut();
+seed();
+route();
+})();
+</script>
+</body>
+</html>
