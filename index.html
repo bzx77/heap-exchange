@@ -345,8 +345,8 @@ function drawArray(divId, items, hl) {
 // ================================================================
 // PART 1: TUTORIAL
 // ================================================================
-function baseBids() { return [{ name: 'Ben', p: 20, q: 1, t: 1 }, { name: 'Cai', p: 19, q: 1, t: 2 }, { name: 'Ana', p: 18, q: 1, t: 3 }]; }
-function baseAsks() { return [{ name: 'Eli', p: 21, q: 1, t: 4 }, { name: 'Fay', p: 22, q: 1, t: 5 }, { name: 'Dee', p: 23, q: 1, t: 6 }]; }
+function baseBids() { return [{ name: 'Ben', p: 20, q: 1, t: 1 }, { name: 'Cam', p: 19, q: 1, t: 2 }, { name: 'Anna', p: 18, q: 1, t: 3 }]; }
+function baseAsks() { return [{ name: 'Eli', p: 21, q: 1, t: 4 }, { name: 'Frank', p: 22, q: 1, t: 5 }, { name: 'Dan', p: 23, q: 1, t: 6 }]; }
 
 function isGone(o) { return o && o.cls === 'gone'; }
 
@@ -422,7 +422,7 @@ var steps = [
   {
     title: 'Let’s trade apples!',
     html: '<p>Let’s use an apple market as an example. There are apple buyers and sellers in this market, and everyone has the price they want to trade at.</p>' +
-      '<div class="intro"><table class="book"><tr><th class="green">Buyers</th><th class="red">Sellers</th></tr><tr><td>Ana</td><td>Dee</td></tr><tr><td>Ben</td><td>Eli</td></tr><tr><td>Cai</td><td>Fay</td></tr></table>' +
+      '<div class="intro"><table class="book"><tr><th class="green">Buyers</th><th class="red">Sellers</th></tr><tr><td>Anna</td><td>Dan</td></tr><tr><td>Ben</td><td>Eli</td></tr><tr><td>Cam</td><td>Frank</td></tr></table>' +
       '<img class="basket" src="' + BASKET + '" alt="A basket of apples"></div>' +
       '<p>The market matches buyers with sellers. A stock exchange works the same way, but with shares of a company instead of apples (though you can trade shares of the company Apple!).</p>'
   },
@@ -430,7 +430,7 @@ var steps = [
     title: 'Buyers post bids',
     html: '<p>A buyer posts a <b class="green">bid</b>, which is the most they are willing to pay for a crate. If Ben bids $20, he would rather pay less, but $20 is the highest he will go.</p>' +
       '<p><b>You are a seller with one crate of apples, and you want to sell it for as much money as possible. Which buyer do you sell to?</b></p>' +
-      quizButtons([['Ana', 18], ['Ben', 20], ['Cai', 19]]),
+      quizButtons([['Anna', 18], ['Ben', 20], ['Cam', 19]]),
     setup: function () {
       setupQuiz('Ben', 'Right. Ben has the <b>highest bid</b> ($20), so you sell to Ben.',
         function (n, p) { return n + ' only pays $' + p + '. Someone else pays more. Try again.'; });
@@ -440,7 +440,7 @@ var steps = [
     title: 'Sellers post asks',
     html: '<p>A seller posts an <b class="red">ask</b>, which is the least they are willing to accept for a crate. If Eli asks $21, he would rather get more, but $21 is the lowest he will go.</p>' +
       '<p><b>You are a buyer who needs one crate of apples, and you want to pay as little as possible. Which seller do you buy from?</b></p>' +
-      quizButtons([['Dee', 23], ['Eli', 21], ['Fay', 22]]),
+      quizButtons([['Dan', 23], ['Eli', 21], ['Frank', 22]]),
     setup: function () {
       setupQuiz('Eli', 'Right. Eli has the <b>lowest ask</b> ($21), so you buy from Eli.',
         function (n, p) { return n + ' charges $' + p + '. Someone else charges less. Try again.'; });
@@ -475,7 +475,7 @@ var steps = [
           $('gusMsg').className = 'msg trade';
           $('gusMsg').innerHTML = '<b>They trade.</b> Gus buys Eli’s crate for <b>$21</b>. ' +
             (p > 21 ? 'He pays $21, not $' + p + ', because the trade uses the price of the order that was there first (Eli’s). ' : '') +
-            'Eli is done, so Fay’s $22 is now the lowest ask.';
+            'Eli is done, so Frank’s $22 is now the lowest ask.';
         } else {
           bids.push({ name: 'Gus', p: p, q: 1, t: 9, cls: 'fresh' });
           $('gusBook').innerHTML = bookTable(bids, asks);
@@ -503,7 +503,7 @@ var steps = [
       '<div id="hanaBook"></div><ol id="hanaLog"></ol>' +
       '<p class="gray">If two people post the same price, the one who posted first trades first.</p>',
     setup: function () {
-      function asks0() { return [{ name: 'Eli', p: 21, q: 1, t: 4 }, { name: 'Fay', p: 22, q: 2, t: 5 }, { name: 'Dee', p: 23, q: 1, t: 6 }]; }
+      function asks0() { return [{ name: 'Eli', p: 21, q: 1, t: 4 }, { name: 'Frank', p: 22, q: 2, t: 5 }, { name: 'Dan', p: 23, q: 1, t: 6 }]; }
       $('hanaBook').innerHTML = bookTable(baseBids(), asks0());
       $('hanaPost').onclick = function () {
         clearTutTimers();
@@ -520,12 +520,12 @@ var steps = [
         }, 900));
         tutTimers.push(setTimeout(function () {
           asks[0].cls = 'gone'; hana.q = 2; asks[1].cls = 'matching'; $('hanaBook').innerHTML = bookTable(bids, asks);
-          addLog('Next is Fay at $22, which Hana is still OK with. They trade <b>2 crates at $22</b>. Hana now has all 3.');
+          addLog('Next is Frank at $22, which Hana is still OK with. They trade <b>2 crates at $22</b>. Hana now has all 3.');
         }, 2600));
         tutTimers.push(setTimeout(function () {
           asks[1].cls = 'gone';
           $('hanaBook').innerHTML = bookTable(baseBids(), asks);
-          addLog('Hana is done. Dee’s $23 is higher than every bid, so trading stops.');
+          addLog('Hana is done. Dan’s $23 is higher than every bid, so trading stops.');
           $('hanaPost').disabled = false;
           $('hanaPost').textContent = 'Replay';
         }, 4300));
