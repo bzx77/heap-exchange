@@ -450,9 +450,9 @@ var steps = [
     title: 'The order book',
     html: '<p>The market keeps all the waiting orders in an <b>order book</b>. Bids go from highest to lowest, and asks go from lowest to highest.</p>' +
       bookTable(baseBids(), baseAsks()) +
-      '<p>To see if a trade can happen, compare the highest bid ($20) with the lowest ask ($21).</p>' +
+      '<p>Right now, the highest bid (the most someone is willing to pay for a crate) is $20, from Ben. The lowest ask (the least someone is willing to sell a crate for) is $21, from Eli. Because there’s a gap between these two prices, no trade can happen.</p>' +
       priceBars(20, 21) +
-      '<ul><li><b>If the lowest ask is higher than the highest bid, no trade happens.</b> The cheapest seller ($21) still wants more than the top buyer ($20) will pay. This gap is called the <b>spread</b>.</li>' +
+      '<ul><li>In this case, the lowest ask subtracted by the highest bid is called the <b>spread</b>.</li>' +
       '<li><b>If the two prices meet</b> (the highest bid is at least the lowest ask), a trade happens.</li></ul>'
   },
   {
